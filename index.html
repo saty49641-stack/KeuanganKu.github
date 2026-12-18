@@ -1,0 +1,2494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeuanganKu — Atur Uang, Atur Hidup</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
+  body {
+    min-height:100vh;
+    background:#06141b;
+    color:#e2e8f0;
+    overflow-x:hidden;
+  }
+
+  /* ============================================================
+     BACKGROUND KOIN EMAS & GRAFIK NAIK (SESUAI FOTO 1)
+  ============================================================ */
+  .bg-scene {
+    position:fixed; inset:0; z-index:-2;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 65% 15%, rgba(212, 175, 55, 0.14) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 95%, rgba(16, 68, 74, 0.55) 0%, transparent 65%),
+      linear-gradient(180deg, #041216 0%, #071e24 45%, #092c33 100%);
+  }
+  .bg-scene svg {
+    position:absolute; bottom:0; left:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    pointer-events:none;
+  }
+  .bg-stars { position:absolute; inset:0; pointer-events:none; }
+  .bg-stars span {
+    position:absolute; border-radius:50%;
+    background:#fef08a;
+    box-shadow:0 0 6px rgba(254,240,138,0.8);
+    opacity:.45;
+    animation:starTwinkle 4s ease-in-out infinite;
+  }
+  @keyframes starTwinkle {
+    0%,100% { opacity:.2; transform:scale(.85); }
+    50% { opacity:.75; transform:scale(1.15); }
+  }
+
+  /* ============================================================
+     SIDIK JARI EKSKLUSIF (BUKAN PASARAN) — 5 CINCIN + RADAR + LASER
+  ============================================================ */
+  .fingerprint-screen {
+    position:fixed; inset:0; z-index:200;
+    background:radial-gradient(circle at 50% 48%, #0a1d2c 0%, #030b12 70%, #01060a 100%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:24px;
+    transition:opacity .55s ease, visibility .55s ease;
+    overflow:hidden;
+  }
+  .fingerprint-screen.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+
+  .fp-bg-grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(56,189,248,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.05) 1px, transparent 1px);
+    background-size:42px 42px;
+    mask-image:radial-gradient(circle at 50% 48%, black 15%, transparent 75%);
+    -webkit-mask-image:radial-gradient(circle at 50% 48%, black 15%, transparent 75%);
+    pointer-events:none;
+  }
+
+  .fp-top-bar {
+    position:absolute; top:26px; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:center;
+    padding:0 22px; z-index:10;
+  }
+  .fp-locked-badge {
+    display:flex; align-items:center; gap:8px;
+    padding:10px 18px; border-radius:12px;
+    background:rgba(244,63,94,.12);
+    border:1.5px solid #fb7185;
+    color:#fda4af; font-weight:800; font-size:.82rem;
+    letter-spacing:1.5px;
+    box-shadow:0 0 24px rgba(244,63,94,.35), inset 0 0 12px rgba(244,63,94,.15);
+  }
+  .fp-locked-badge .dot {
+    width:9px; height:9px; border-radius:50%;
+    background:#f43f5e; box-shadow:0 0 12px #f43f5e;
+    animation:pulse 1.3s infinite;
+  }
+  .fp-skip-btn {
+    padding:10px 22px; border-radius:12px;
+    background:rgba(6,182,212,.1);
+    border:1.5px solid #22d3ee;
+    color:#67e8f9; font-weight:800; font-size:.82rem;
+    letter-spacing:1.5px; cursor:pointer;
+    transition:.25s;
+    box-shadow:0 0 18px rgba(34,211,238,.25);
+  }
+  .fp-skip-btn:hover {
+    background:rgba(34,211,238,.25);
+    box-shadow:0 0 28px rgba(34,211,238,.55);
+    transform:translateY(-1px);
+  }
+
+  .fp-title {
+    font-size:1.55rem; font-weight:800; letter-spacing:3px;
+    color:#f0f9ff; text-align:center; margin-bottom:8px;
+    text-shadow:0 0 24px rgba(56,189,248,.65), 0 0 40px rgba(56,189,248,.3);
+    z-index:2;
+  }
+  .fp-subtitle {
+    font-size:.86rem; color:#7dd3fc; text-align:center; margin-bottom:34px;
+    letter-spacing:.5px; z-index:2;
+  }
+
+  /* Panggung Sidik Jari */
+  .fp-stage {
+    position:relative;
+    width:310px; height:310px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:28px;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:none;
+    z-index:5;
+  }
+
+  /* 5 LAPISAN CINCIN ORBIT GANDA */
+  .fp-orbit {
+    position:absolute; border-radius:50%;
+    pointer-events:none;
+    transition:opacity .3s;
+  }
+  .fp-orbit.r1 {
+    width:310px; height:310px;
+    border:1px dashed rgba(56,189,248,.28);
+    animation:spinSlow 16s linear infinite;
+  }
+  .fp-orbit.r2 {
+    width:284px; height:284px;
+    border:1.5px solid rgba(56,189,248,.22);
+    border-top-color:#38bdf8;
+    border-right-color:rgba(56,189,248,.45);
+    animation:spinReverse 12s linear infinite;
+  }
+  .fp-orbit.r3 {
+    width:252px; height:252px;
+    border:2px solid rgba(56,189,248,.2);
+    border-bottom-color:#22d3ee;
+    border-left-color:rgba(34,211,238,.55);
+    box-shadow:0 0 16px rgba(56,189,248,.2);
+    animation:spinSlow 8s linear infinite;
+  }
+  .fp-orbit.r4 {
+    width:220px; height:220px;
+    border:1.5px dotted rgba(167,139,250,.45);
+    animation:spinReverse 18s linear infinite;
+  }
+  .fp-orbit.r5 {
+    width:188px; height:188px;
+    border:2px dashed rgba(245,158,11,.4);
+    animation:spinSlow 10s linear infinite;
+  }
+  @keyframes spinSlow { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+  @keyframes spinReverse { from { transform:rotate(360deg); } to { transform:rotate(0deg); } }
+
+  /* Radar Conic Scan Neon */
+  .fp-radar {
+    position:absolute; width:252px; height:252px; border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(56,189,248,0) 0deg, rgba(56,189,248,.38) 42deg, transparent 78deg);
+    opacity:0; transition:opacity .3s;
+    pointer-events:none;
+    animation:spinSlow 1.8s linear infinite;
+  }
+  .fp-stage.scanning .fp-radar { opacity:1; }
+  .fp-stage.scanning .fp-orbit.r1 { animation-duration:4s; opacity:.75; }
+  .fp-stage.scanning .fp-orbit.r2 { animation-duration:2.5s; }
+  .fp-stage.scanning .fp-orbit.r3 { animation-duration:1.6s; box-shadow:0 0 30px rgba(56,189,248,.65); }
+  .fp-stage.scanning .fp-orbit.r4 { animation-duration:5s; opacity:.9; }
+  .fp-stage.scanning .fp-orbit.r5 { animation-duration:2.2s; opacity:1; border-color:rgba(245,158,11,.8); }
+
+  /* Partikel cahaya */
+  .fp-particles {
+    position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden; border-radius:50%;
+  }
+  .fp-particles i {
+    position:absolute; width:4px; height:4px; border-radius:50%;
+    background:#7dd3fc; opacity:.25;
+    box-shadow:0 0 8px #38bdf8;
+    animation:particleFloat 3s ease-in-out infinite;
+  }
+  .fp-stage.scanning .fp-particles i { opacity:.95; background:#fff; }
+  @keyframes particleFloat {
+    0%,100% { transform:translateY(0) scale(1); }
+    50% { transform:translateY(-14px) scale(1.35); }
+  }
+
+  /* Core sidik jari */
+  .fp-core {
+    position:relative; width:158px; height:158px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #142c40, #06131f 75%);
+    border:1.5px solid rgba(56,189,248,.45);
+    box-shadow:
+      0 0 36px rgba(56,189,248,.32),
+      inset 0 0 28px rgba(56,189,248,.22),
+      0 0 0 8px rgba(56,189,248,.05);
+    display:flex; align-items:center; justify-content:center;
+    z-index:3;
+    transition:.3s;
+  }
+  .fp-stage.scanning .fp-core {
+    border-color:#38bdf8;
+    box-shadow:
+      0 0 60px rgba(56,189,248,.85),
+      inset 0 0 40px rgba(56,189,248,.45),
+      0 0 0 12px rgba(56,189,248,.12);
+  }
+  .fp-stage.done .fp-core {
+    border-color:#22c55e;
+    box-shadow:0 0 70px rgba(34,197,94,.75), inset 0 0 36px rgba(34,197,94,.35);
+  }
+  .fp-core svg {
+    width:92px; height:92px;
+    stroke:#38bdf8;
+    stroke-width:1.85;
+    fill:none;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+    filter:drop-shadow(0 0 8px rgba(56,189,248,.7));
+    transition:.3s;
+  }
+  .fp-stage.scanning .fp-core svg {
+    stroke:#7dd3fc;
+    filter:drop-shadow(0 0 14px rgba(56,189,248,1));
+  }
+  .fp-stage.done .fp-core svg {
+    stroke:#22c55e;
+    filter:drop-shadow(0 0 14px rgba(34,197,94,1));
+  }
+
+  /* Garis Scan Laser */
+  .fp-scanline {
+    position:absolute; left:14px; right:14px; height:3px;
+    background:linear-gradient(90deg, transparent, #38bdf8, #fff, #38bdf8, transparent);
+    box-shadow:0 0 16px #38bdf8, 0 0 32px rgba(56,189,248,.7);
+    border-radius:4px;
+    opacity:0; top:50%; pointer-events:none; z-index:4;
+  }
+  .fp-stage.scanning .fp-scanline {
+    opacity:1;
+    animation:scanSweep 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes scanSweep { 0% { top:18%; } 100% { top:82%; } }
+
+  .fp-percent-box {
+    padding:12px 36px; border-radius:16px;
+    background:rgba(8,20,34,.88);
+    border:1.5px solid rgba(56,189,248,.45);
+    font-size:2.15rem; font-weight:800; color:#38bdf8;
+    letter-spacing:3px; margin-bottom:18px;
+    box-shadow:0 0 32px rgba(56,189,248,.25), inset 0 0 16px rgba(56,189,248,.1);
+    font-variant-numeric:tabular-nums;
+    z-index:5;
+  }
+  .fp-percent-box.done {
+    color:#22c55e; border-color:rgba(34,197,94,.6);
+    box-shadow:0 0 28px rgba(34,197,94,.45);
+  }
+  .fp-hint {
+    font-size:.84rem; color:#94a3b8; text-align:center; z-index:5;
+  }
+  .fp-hint b { color:#38bdf8; }
+
+  /* ============================================================
+     HEADER & UMUM
+  ============================================================ */
+  header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 28px;
+    background:rgba(6,16,26,.82);
+    backdrop-filter:blur(16px);
+    border-bottom:1px solid rgba(56,189,248,.12);
+    position:sticky; top:0; z-index:50;
+    flex-wrap:wrap; gap:12px;
+  }
+  .logo-wrap { display:flex; align-items:center; gap:12px; }
+  .logo-icon { font-size:1.6rem; filter:drop-shadow(0 0 12px rgba(245,158,11,.6)); animation:pulse 2.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.1); } }
+  .logo-text { font-size:1.3rem; font-weight:800; }
+  .logo-text span { color:#f59e0b; }
+  .logo-sub { font-size:.7rem; color:#94a3b8; margin-top:2px; }
+
+  /* CLOCK */
+  .clock-box {
+    display:flex; flex-direction:column; align-items:flex-end;
+    padding:8px 16px; border-radius:14px;
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(245,158,11,.12));
+    border:1px solid rgba(56,189,248,.25);
+    transition:.3s;
+  }
+  .clock-box:hover { border-color:rgba(56,189,248,.6); box-shadow:0 0 24px rgba(56,189,248,.2); }
+  .clock-time {
+    font-size:1.5rem; font-weight:800; letter-spacing:1px;
+    background:linear-gradient(135deg,#38bdf8,#f59e0b);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .clock-date { font-size:.7rem; color:#94a3b8; margin-top:2px; }
+
+  .btn {
+    padding:10px 18px; border:none; border-radius:10px; cursor:pointer;
+    font-weight:700; font-size:.9rem; transition:.2s;
+  }
+  .btn-primary { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(56,189,248,.35); }
+  .btn-ghost { background:transparent; color:#e2e8f0; border:1px solid rgba(255,255,255,.2); }
+  .btn-ghost:hover { background:rgba(255,255,255,.08); }
+  .btn-danger { background:#ef4444; color:#fff; padding:6px 12px; font-size:.8rem; }
+  .btn-danger:hover { background:#dc2626; }
+  .btn-sm { padding:6px 12px; font-size:.8rem; }
+  .btn-success { background:linear-gradient(135deg,#22c55e,#16a34a); color:#fff; }
+  .btn-success:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(34,197,94,.35); }
+  .btn-warning { background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff; }
+
+  /* HERO */
+  .hero { text-align:center; padding:60px 24px 30px; position:relative; z-index:2; }
+  .hero h1 { font-size:2.4rem; margin-bottom:12px; }
+  .hero h1 span { background:linear-gradient(135deg,#38bdf8,#f59e0b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { color:#94a3b8; max-width:560px; margin:0 auto 24px; }
+  .hero-actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+
+  /* MODAL AUTH */
+  .modal-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,.75); backdrop-filter:blur(6px);
+    align-items:center; justify-content:center; z-index:100;
+  }
+  .modal-overlay.active { display:flex; }
+  .modal {
+    background:linear-gradient(145deg,#132638,#08131e);
+    border:1px solid rgba(56,189,248,.22);
+    border-radius:20px; padding:32px; width:90%; max-width:400px;
+    box-shadow:0 25px 60px rgba(0,0,0,.65);
+  }
+  .modal h2 { text-align:center; margin-bottom:6px; }
+  .modal .sub { text-align:center; color:#94a3b8; font-size:.85rem; margin-bottom:24px; }
+  .tabs { display:flex; background:rgba(6,16,26,.8); border-radius:10px; padding:4px; margin-bottom:20px; }
+  .tab { flex:1; padding:10px; border:none; background:transparent; color:#94a3b8; border-radius:8px; cursor:pointer; font-weight:700; transition:.2s; }
+  .tab.active { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; }
+  .modal input {
+    width:100%; padding:12px 14px; margin-bottom:12px;
+    border-radius:10px; border:1px solid rgba(255,255,255,.12);
+    background:rgba(6,16,26,.8); color:#e2e8f0; font-size:.9rem; outline:none;
+  }
+  .modal input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+  .modal .btn { width:100%; padding:12px; margin-top:8px; }
+  .close-modal { float:right; background:none; border:none; color:#94a3b8; font-size:1.4rem; cursor:pointer; }
+  .remember-row {
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:16px; font-size:.85rem; color:#cbd5e1; cursor:pointer;
+  }
+  .remember-row input[type="checkbox"] { width:18px; height:18px; accent-color:#38bdf8; cursor:pointer; }
+
+  /* DASHBOARD */
+  .dashboard { display:none; padding:24px; max-width:1300px; margin:0 auto; position:relative; z-index:2; }
+  .dashboard.active { display:block; animation:fadeIn .5s; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  /* MOTIVASI */
+  .motivasi-panel {
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(245,158,11,.12));
+    border:1px solid rgba(56,189,248,.3);
+    border-radius:18px; padding:24px 28px; margin-bottom:24px;
+    position:relative; overflow:hidden;
+    backdrop-filter:blur(8px);
+  }
+  .motivasi-panel::before { content:'💡'; position:absolute; right:-10px; bottom:-20px; font-size:7rem; opacity:.08; }
+  .motivasi-label { font-size:.75rem; color:#f59e0b; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:12px; }
+  .motivasi-text { font-size:1.1rem; line-height:1.6; font-style:italic; margin-bottom:16px; }
+  .motivasi-text::before { content:'"'; color:#f59e0b; font-size:1.5rem; }
+  .motivasi-text::after { content:'"'; color:#f59e0b; font-size:1.5rem; }
+  .motivasi-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* STAT CARDS */
+  .cards {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:18px; margin-bottom:24px;
+  }
+  .card {
+    background:rgba(10,28,42,.72);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:16px; padding:22px;
+    position:relative; overflow:hidden; transition:.25s;
+  }
+  .card:hover { transform:translateY(-4px); border-color:rgba(56,189,248,.4); }
+  .card::before { content:''; position:absolute; top:0; left:0; width:100%; height:4px; }
+  .card.income::before { background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .card.expense::before { background:linear-gradient(90deg,#ef4444,#dc2626); }
+  .card.balance::before { background:linear-gradient(90deg,#38bdf8,#6366f1); }
+  .card.debt::before { background:linear-gradient(90deg,#f59e0b,#d97706); }
+  .card.saving::before { background:linear-gradient(90deg,#a78bfa,#8b5cf6); }
+  .card-label { font-size:.8rem; color:#94a3b8; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .card-value { font-size:1.5rem; font-weight:800; }
+  .card.income .card-value { color:#22c55e; }
+  .card.expense .card-value { color:#ef4444; }
+  .card.balance .card-value { color:#38bdf8; }
+  .card.debt .card-value { color:#f59e0b; }
+  .card.saving .card-value { color:#a78bfa; }
+
+  /* PANEL */
+  .panel {
+    background:rgba(10,28,42,.72);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:18px; padding:24px; margin-bottom:24px;
+  }
+  .panel h2 { font-size:1.1rem; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+
+  /* FORM */
+  .form-row { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; margin-bottom:16px; }
+  .form-row input, .form-row select {
+    padding:10px 12px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(6,16,26,.82); color:#e2e8f0;
+    font-size:.85rem; outline:none; transition:.2s;
+  }
+  .form-row input:focus, .form-row select:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+
+  /* RIWAYAT */
+  .history-list { display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; }
+  .history-item {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 14px; border-radius:12px;
+    background:rgba(6,16,26,.62);
+    border-left:4px solid #22c55e;
+    transition:.2s;
+  }
+  .history-item.expense { border-left-color:#ef4444; }
+  .history-item:hover { background:rgba(15,23,42,.9); }
+  .history-info { display:flex; flex-direction:column; gap:4px; }
+  .history-desc { font-weight:700; font-size:.9rem; }
+  .history-date { font-size:.7rem; color:#94a3b8; }
+  .history-amount { font-weight:800; font-size:.95rem; }
+  .history-amount.income { color:#22c55e; }
+  .history-amount.expense { color:#ef4444; }
+  .empty-state { text-align:center; padding:30px; color:#64748b; font-size:.9rem; }
+
+  /* TUNGGAKAN & CICILAN */
+  .debt-item, .installment-item {
+    background:rgba(6,16,26,.62);
+    border-radius:12px; padding:14px 16px; margin-bottom:10px;
+    border-left:4px solid #f59e0b;
+  }
+  .debt-item.paid { border-left-color:#22c55e; opacity:.75; }
+  .installment-item { border-left-color:#a78bfa; }
+  .debt-header, .installment-header {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:8px;
+  }
+  .debt-name, .installment-name { font-weight:700; font-size:.95rem; }
+  .debt-amount { font-weight:800; color:#f59e0b; }
+  .installment-amount { font-weight:800; color:#a78bfa; }
+  .debt-meta, .installment-meta { font-size:.75rem; color:#94a3b8; margin-bottom:8px; }
+  .progress-bar {
+    height:8px; background:rgba(255,255,255,.1); border-radius:4px; overflow:hidden;
+    margin-bottom:8px;
+  }
+  .progress-fill {
+    height:100%; border-radius:4px;
+    background:linear-gradient(90deg,#a78bfa,#8b5cf6);
+    transition:width .4s ease;
+  }
+  .progress-fill.done { background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .debt-actions, .installment-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* TABEL */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06); }
+  th { color:#94a3b8; font-weight:700; font-size:.75rem; text-transform:uppercase; letter-spacing:.5px; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+
+  /* CONTACT ADMIN FLOATING */
+  .contact-admin {
+    position:fixed; bottom:24px; right:24px; z-index:60;
+    display:flex; align-items:center; gap:10px;
+    padding:12px 18px; border-radius:50px;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#fff; font-weight:800; font-size:.9rem;
+    text-decoration:none;
+    box-shadow:0 8px 24px rgba(34,197,94,.45);
+    transition:.3s;
+  }
+  .contact-admin:hover { transform:scale(1.05); box-shadow:0 12px 32px rgba(34,197,94,.65); }
+  .contact-admin .icon { font-size:1.3rem; }
+
+  /* KONTAK ADMIN PANEL */
+  .contact-panel {
+    background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(16,185,129,.16));
+    border:1px solid rgba(34,197,94,.35);
+    border-radius:18px; padding:20px 24px; margin-bottom:24px;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:16px;
+  }
+  .contact-panel h3 { font-size:1rem; margin-bottom:4px; }
+  .contact-panel p { font-size:.85rem; color:#94a3b8; }
+  .contact-panel .wa-btn {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:10px 20px; border-radius:12px;
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:#fff; font-weight:800; text-decoration:none;
+    transition:.2s;
+  }
+  .contact-panel .wa-btn:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(34,197,94,.4); }
+
+  /* ============================================================
+     AI SATRIA — TOMBOL BULAT FLOATING (BISA DIKLIK & DIGESER)
+  ============================================================ */
+  .ai-fab {
+    position:fixed;
+    bottom:96px;
+    right:24px;
+    width:64px; height:64px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#38bdf8,#6366f1);
+    border:none;
+    cursor:pointer;
+    z-index:80;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem;
+    box-shadow:0 8px 24px rgba(56,189,248,.5);
+    transition:transform .2s, box-shadow .2s;
+    user-select:none;
+    touch-action:none;
+    padding:0;
+  }
+  .ai-fab:hover { transform:scale(1.1); box-shadow:0 12px 32px rgba(56,189,248,.7); }
+  .ai-fab:active { transform:scale(0.95); }
+  .ai-fab.dragging { cursor:grabbing; transition:none; }
+  .ai-fab .badge {
+    position:absolute; top:-4px; right:-4px;
+    width:20px; height:20px; border-radius:50%;
+    background:#22c55e; color:#fff; font-size:.65rem;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; border:2px solid #06141b;
+    animation:pulse 2s infinite;
+    pointer-events:none;
+  }
+  .ai-fab .pulse-ring {
+    position:absolute; inset:-6px;
+    border-radius:50%;
+    border:2px solid rgba(56,189,248,.6);
+    animation:ring 2s ease-out infinite;
+    pointer-events:none;
+  }
+  @keyframes ring { 0% { transform:scale(1); opacity:1; } 100% { transform:scale(1.5); opacity:0; } }
+
+  /* CHAT PANEL */
+  .ai-chat-panel {
+    position:fixed;
+    bottom:172px;
+    right:24px;
+    width:380px;
+    max-width:calc(100vw - 48px);
+    height:520px;
+    max-height:calc(100vh - 200px);
+    background:rgba(14,30,44,.96);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(56,189,248,.3);
+    border-radius:20px;
+    box-shadow:0 25px 60px rgba(0,0,0,.65);
+    z-index:79;
+    display:none;
+    flex-direction:column;
+    overflow:hidden;
+    animation:slideUp .3s ease;
+  }
+  .ai-chat-panel.active { display:flex; }
+  @keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+
+  .ai-chat-header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:16px 18px;
+    background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(99,102,241,.2));
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  .ai-chat-title { display:flex; align-items:center; gap:10px; }
+  .ai-chat-avatar {
+    width:36px; height:36px; border-radius:50%;
+    background:linear-gradient(135deg,#38bdf8,#6366f1);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.1rem;
+  }
+  .ai-chat-name { font-weight:700; font-size:.95rem; }
+  .ai-chat-status { font-size:.7rem; color:#22c55e; display:flex; align-items:center; gap:4px; }
+  .ai-chat-status::before { content:''; width:6px; height:6px; border-radius:50%; background:#22c55e; animation:pulse 1.5s infinite; }
+  .ai-chat-close {
+    background:rgba(255,255,255,.1); border:none; color:#e2e8f0;
+    width:30px; height:30px; border-radius:50%; cursor:pointer;
+    font-size:1rem; transition:.2s;
+  }
+  .ai-chat-close:hover { background:rgba(239,68,68,.3); }
+
+  .ai-modes { display:flex; gap:6px; padding:10px 14px; border-bottom:1px solid rgba(255,255,255,.06); flex-wrap:wrap; }
+  .ai-mode {
+    padding:5px 12px; border-radius:16px; font-size:.72rem; cursor:pointer;
+    border:1px solid rgba(255,255,255,.15); background:transparent; color:#94a3b8;
+    transition:.2s; font-weight:700;
+  }
+  .ai-mode.active { background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; border-color:transparent; }
+  .ai-mode:hover { border-color:#38bdf8; color:#e2e8f0; }
+
+  .ai-chat-box {
+    flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:10px;
+    padding:14px;
+  }
+  .ai-chat-box::-webkit-scrollbar { width:5px; }
+  .ai-chat-box::-webkit-scrollbar-thumb { background:#334155; border-radius:3px; }
+  .ai-msg { max-width:85%; padding:9px 13px; border-radius:14px; font-size:.85rem; line-height:1.5; animation:fadeIn .3s; }
+  .ai-msg.user { align-self:flex-end; background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff; border-bottom-right-radius:4px; }
+  .ai-msg.ai { align-self:flex-start; background:rgba(51,65,85,.92); color:#e2e8f0; border-bottom-left-radius:4px; border:1px solid rgba(255,255,255,.06); }
+  .ai-msg.ai .ai-name { font-size:.65rem; color:#38bdf8; font-weight:800; margin-bottom:3px; display:block; }
+  .ai-typing { display:flex; gap:4px; padding:10px 14px; }
+  .ai-typing span { width:7px; height:7px; border-radius:50%; background:#64748b; animation:bounce 1.4s infinite; }
+  .ai-typing span:nth-child(2) { animation-delay:.2s; }
+  .ai-typing span:nth-child(3) { animation-delay:.4s; }
+  @keyframes bounce { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-8px); } }
+
+  .ai-chat-input-row { display:flex; gap:8px; padding:12px 14px; border-top:1px solid rgba(255,255,255,.06); }
+  .ai-chat-input-row input {
+    flex:1; padding:10px 12px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(6,16,26,.82); color:#e2e8f0; font-size:.85rem; outline:none;
+  }
+  .ai-chat-input-row input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.15); }
+  .ai-chat-input-row button {
+    padding:10px 16px; border-radius:10px; border:none;
+    background:linear-gradient(135deg,#38bdf8,#6366f1); color:#fff;
+    font-weight:700; cursor:pointer; font-size:.85rem;
+  }
+  .ai-quick-replies { display:flex; gap:5px; flex-wrap:wrap; padding:0 14px 12px; }
+  .ai-quick-reply {
+    font-size:.7rem; padding:5px 10px; border-radius:14px;
+    background:rgba(56,189,248,.12); color:#38bdf8; cursor:pointer;
+    border:1px solid rgba(56,189,248,.3); transition:.2s;
+  }
+  .ai-quick-reply:hover { background:rgba(56,189,248,.25); }
+
+  @media (max-width:720px) {
+    header { padding:12px 16px; }
+    .clock-time { font-size:1.1rem; }
+    .logo-text { font-size:1.05rem; }
+    .dashboard { padding:16px; }
+    .hero h1 { font-size:1.7rem; }
+    .card-value { font-size:1.2rem; }
+    .form-row { grid-template-columns:1fr; }
+    .contact-admin { bottom:16px; right:16px; padding:10px 14px; font-size:.8rem; }
+    .contact-admin .text { display:none; }
+    .ai-fab { bottom:80px; right:16px; width:56px; height:56px; font-size:1.5rem; }
+    .ai-chat-panel { right:16px; bottom:150px; width:calc(100vw - 32px); height:460px; }
+    .fp-stage { width:260px; height:260px; }
+    .fp-orbit.r1 { width:260px; height:260px; }
+    .fp-orbit.r2 { width:238px; height:238px; }
+    .fp-orbit.r3 { width:212px; height:212px; }
+    .fp-orbit.r4 { width:186px; height:186px; }
+    .fp-orbit.r5 { width:160px; height:160px; }
+    .fp-radar { width:212px; height:212px; }
+    .fp-core { width:132px; height:132px; }
+    .fp-core svg { width:76px; height:76px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     BACKGROUND KOIN EMAS & GRAFIK NAIK
+============================================================ -->
+<div class="bg-scene" id="bgScene">
+  <div class="bg-stars" id="bgStars"></div>
+  <svg viewBox="0 0 800 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="goldCyl" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#8a6a1f"/>
+        <stop offset="22%" stop-color="#d4af37"/>
+        <stop offset="55%" stop-color="#f7e08b"/>
+        <stop offset="82%" stop-color="#c99e2c"/>
+        <stop offset="100%" stop-color="#7a5a14"/>
+      </linearGradient>
+      <linearGradient id="goldTop" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f9e79f"/>
+        <stop offset="50%" stop-color="#e5c158"/>
+        <stop offset="100%" stop-color="#b88a22"/>
+      </linearGradient>
+      <linearGradient id="curveGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#d4af37" stop-opacity="0"/>
+        <stop offset="35%" stop-color="#e5c158" stop-opacity="0.85"/>
+        <stop offset="75%" stop-color="#fef08a" stop-opacity="1"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="1"/>
+      </linearGradient>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="8" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- Cincin Orbit -->
+    <circle cx="400" cy="1020" r="490" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="400" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="310" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1.5"/>
+    <circle cx="400" cy="1020" r="220" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+
+    <!-- Kurva Emas Naik -->
+    <path d="M 20 775 C 230 710, 370 660, 480 560 C 530 515, 565 480, 610 455"
+          fill="none" stroke="url(#curveGrad)" stroke-width="6" stroke-linecap="round" filter="url(#glow)"/>
+    <circle cx="610" cy="455" r="22" fill="none" stroke="rgba(255,245,180,0.25)" stroke-width="1.5"/>
+    <circle cx="610" cy="455" r="15" fill="none" stroke="rgba(255,245,180,0.5)" stroke-width="1.5"/>
+    <circle cx="610" cy="455" r="8" fill="#fff9c4" filter="url(#glow)"/>
+    <line x1="610" y1="478" x2="610" y2="710" stroke="rgba(255,245,180,0.35)" stroke-width="1.5" stroke-dasharray="4 6"/>
+
+    <!-- Koin 1 (Kiri) -->
+    <g transform="translate(155, 815)">
+      <path d="M 0 14 L 0 82 A 68 17 0 0 0 136 82 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="65" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="49" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="33" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+
+    <!-- Koin 2 (Tengah) -->
+    <g transform="translate(332, 760)">
+      <path d="M 0 14 L 0 145 A 68 17 0 0 0 136 145 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="128" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="111" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="94" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="77" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="60" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="43" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="26" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+
+    <!-- Koin 3 (Kanan) -->
+    <g transform="translate(508, 690)">
+      <path d="M 0 14 L 0 228 A 68 17 0 0 0 136 228 L 136 14 Z" fill="url(#goldCyl)"/>
+      <ellipse cx="68" cy="211" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="194" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="177" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="160" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="143" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="126" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="109" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="92" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="75" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="58" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="41" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="24" rx="68" ry="17" fill="none" stroke="rgba(0,0,0,0.18)" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="68" ry="17" fill="url(#goldTop)" stroke="#e8c86a" stroke-width="1.5"/>
+      <ellipse cx="68" cy="14" rx="54" ry="13" fill="none" stroke="rgba(120,85,15,0.5)" stroke-width="1.5"/>
+    </g>
+  </svg>
+</div>
+
+<!-- ============================================================
+     VERIFIKASI SIDIK JARI EKSKLUSIF (5 CINCIN + RADAR + LASER + PARTIKEL)
+============================================================ -->
+<div class="fingerprint-screen" id="fingerprintScreen">
+  <div class="fp-bg-grid"></div>
+
+  <div class="fp-top-bar">
+    <div class="fp-locked-badge"><span class="dot"></span>LOCKED</div>
+    <button class="fp-skip-btn" onclick="skipFingerprint()">LEWATI</button>
+  </div>
+
+  <div class="fp-title">VERIFIKASI SIDIK JARI</div>
+  <div class="fp-subtitle">Tekan &amp; tahan untuk membuka sistem</div>
+
+  <div class="fp-stage" id="fpStage">
+    <!-- 5 Cincin Orbit Ganda -->
+    <div class="fp-orbit r1"></div>
+    <div class="fp-orbit r2"></div>
+    <div class="fp-orbit r3"></div>
+    <div class="fp-orbit r4"></div>
+    <div class="fp-orbit r5"></div>
+    <!-- Radar Conic Scan -->
+    <div class="fp-radar"></div>
+    <!-- Partikel Cahaya -->
+    <div class="fp-particles" id="fpParticles"></div>
+
+    <!-- Inti Sidik Jari -->
+    <div class="fp-core">
+      <svg viewBox="0 0 64 64">
+        <path d="M32 58 C32 42 36 30 36 22 C36 14 30 10 24 12 C16 15 14 24 16 34"/>
+        <path d="M26 50 C27 38 29 28 29 22 C29 18 27 16 24 17 C20 18 19 24 20 32"/>
+        <path d="M38 54 C40 42 42 30 41 22 C40 13 32 7 23 10 C14 13 11 23 13 35 C14 42 16 49 19 55"/>
+        <path d="M32 6 C44 6 51 15 50 28 C49 38 46 48 43 56"/>
+        <path d="M22 37 C23 44 25 50 28 54"/>
+        <path d="M34 46 C35 38 36 28 34 21"/>
+      </svg>
+      <div class="fp-scanline"></div>
+    </div>
+  </div>
+
+  <div class="fp-percent-box" id="fpPercent">0%</div>
+  <div class="fp-hint">Sentuh &amp; tahan ikon sidik jari hingga <b>100%</b></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo-wrap">
+    <div class="logo-icon">💰</div>
+    <div>
+      <div class="logo-text">Keuangan<span>Ku</span></div>
+      <div class="logo-sub">Atur uang, atur hidup.</div>
+    </div>
+  </div>
+
+  <div class="clock-box">
+    <div class="clock-time" id="clockTime">00:00:00</div>
+    <div class="clock-date" id="clockDate">Memuat...</div>
+  </div>
+
+  <div id="authButtons">
+    <button class="btn btn-ghost" onclick="openModal('login')">Masuk</button>
+    <button class="btn btn-primary" onclick="openModal('register')">Daftar</button>
+  </div>
+  <div id="userInfo" style="display:none; align-items:center; gap:12px;">
+    <span id="userName" style="font-size:.9rem;"></span>
+    <button class="btn btn-ghost" onclick="logout()">Keluar</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <h1>Mulai catat <span>keuanganmu</span> hari ini.</h1>
+  <p>Kelola pemasukan, pengeluaran, tunggakan, cicilan, dan tabungan dengan mudah — ditemani AI Satria yang siap bantu kamu soal uang maupun kehidupan. 🤖</p>
+  <div class="hero-actions">
+    <button class="btn btn-primary" onclick="openModal('register')">Buat Akun Gratis</button>
+    <button class="btn btn-ghost" onclick="openModal('login')">Sudah punya akun? Masuk</button>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<main class="dashboard" id="dashboard">
+
+  <div class="contact-panel">
+    <div>
+      <h3>🆘 Ada Kendala?</h3>
+      <p>Hubungi admin kami via WhatsApp untuk bantuan cepat.</p>
+    </div>
+    <a href="https://wa.me/6283176742409?text=Halo%20Admin%20KeuanganKu%2C%20saya%20butuh%20bantuan." target="_blank" class="wa-btn">
+      💬 Hubungi Admin: 6283176742409
+    </a>
+  </div>
+
+  <div class="motivasi-panel">
+    <div class="motivasi-label">✨ Motivasi Hari Ini</div>
+    <div class="motivasi-text" id="motivasiText">Memuat motivasi...</div>
+    <div class="motivasi-actions">
+      <button class="btn btn-primary" onclick="newMotivasi()">🔄 Ganti Motivasi</button>
+      <button class="btn btn-ghost" onclick="copyMotivasi()">📋 Salin</button>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card income">
+      <div class="card-label">💰 Total Pemasukan</div>
+      <div class="card-value" id="totalIncome">Rp 0</div>
+    </div>
+    <div class="card expense">
+      <div class="card-label">📉 Total Pengeluaran</div>
+      <div class="card-value" id="totalExpense">Rp 0</div>
+    </div>
+    <div class="card balance">
+      <div class="card-label">💎 Saldo Bersih</div>
+      <div class="card-value" id="netBalance">Rp 0</div>
+    </div>
+    <div class="card debt">
+      <div class="card-label">⚠️ Total Tunggakan</div>
+      <div class="card-value" id="totalDebt">Rp 0</div>
+    </div>
+    <div class="card saving">
+      <div class="card-label">🏦 Total Tabungan</div>
+      <div class="card-value" id="totalSaving">Rp 0</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>➕ Tambah Transaksi</h2>
+    <div class="form-row">
+      <input type="text" id="descInput" placeholder="Keterangan (cth: Gaji, Makan)" />
+      <input type="number" id="amountInput" placeholder="Jumlah (Rp)" min="0" />
+      <select id="typeInput">
+        <option value="income">Pemasukan</option>
+        <option value="expense">Pengeluaran</option>
+      </select>
+      <button class="btn btn-primary" onclick="addTransaction()">Tambah</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📜 Riwayat Transaksi</h2>
+    <div class="history-list" id="historyList">
+      <div class="empty-state">Belum ada transaksi. Tambahkan yang pertama! 🚀</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>⚠️ Tunggakan / Utang</h2>
+    <div class="form-row">
+      <input type="text" id="debtName" placeholder="Nama utang (cth: Pinjol, Teman)" />
+      <input type="number" id="debtAmount" placeholder="Jumlah (Rp)" min="0" />
+      <input type="date" id="debtDate" />
+      <button class="btn btn-warning" onclick="addDebt()">Tambah Tunggakan</button>
+    </div>
+    <div id="debtList">
+      <div class="empty-state">Belum ada tunggakan. Alhamdulillah! 🎉</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📆 Cicilan</h2>
+    <div class="form-row">
+      <input type="text" id="instName" placeholder="Nama cicilan (cth: Motor, HP)" />
+      <input type="number" id="instTotal" placeholder="Total (Rp)" min="0" />
+      <input type="number" id="instMonthly" placeholder="Cicilan/bulan (Rp)" min="0" />
+      <button class="btn btn-primary" onclick="addInstallment()">Tambah Cicilan</button>
+    </div>
+    <div id="installmentList">
+      <div class="empty-state">Belum ada cicilan. 🎉</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🏦 Tabungan & Target</h2>
+    <div class="form-row">
+      <input type="text" id="savingName" placeholder="Nama target (cth: Dana Darurat)" />
+      <input type="number" id="savingTarget" placeholder="Target (Rp)" min="0" />
+      <input type="number" id="savingCurrent" placeholder="Terkumpul (Rp)" min="0" />
+      <button class="btn btn-success" onclick="addSaving()">Tambah Target</button>
+    </div>
+    <div id="savingList">
+      <div class="empty-state">Belum ada target tabungan. 🎯</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>📊 Laporan Ringkas</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kategori</th>
+            <th>Jumlah</th>
+            <th>Persentase</th>
+          </tr>
+        </thead>
+        <tbody id="reportTable">
+          <tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Belum ada data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- FLOATING CONTACT ADMIN -->
+<a href="https://wa.me/6283176742409?text=Halo%20Admin%20KeuanganKu%2C%20saya%20butuh%20bantuan." target="_blank" class="contact-admin">
+  <span class="icon">💬</span>
+  <span class="text">Hubungi Admin</span>
+</a>
+
+<!-- AI SATRIA — TOMBOL BULAT -->
+<button class="ai-fab" id="aiFab" title="AI Satria — Ada kabar apa hari ini?">
+  <span class="pulse-ring"></span>
+  <span>🤖</span>
+  <span class="badge" id="aiBadge">1</span>
+</button>
+
+<!-- AI CHAT PANEL -->
+<div class="ai-chat-panel" id="aiChatPanel">
+  <div class="ai-chat-header">
+    <div class="ai-chat-title">
+      <div class="ai-chat-avatar">🤖</div>
+      <div>
+        <div class="ai-chat-name">AI Satria</div>
+        <div class="ai-chat-status">Online</div>
+      </div>
+    </div>
+    <button class="ai-chat-close" onclick="closeAIChat()">×</button>
+  </div>
+  <div class="ai-modes">
+    <button class="ai-mode active" data-mode="umum" onclick="setAIMode('umum')">💬 Umum</button>
+    <button class="ai-mode" data-mode="keuangan" onclick="setAIMode('keuangan')">💰 Keuangan</button>
+    <button class="ai-mode" data-mode="motivasi" onclick="setAIMode('motivasi')">✨ Motivasi</button>
+  </div>
+  <div class="ai-chat-box" id="chatBox"></div>
+  <div class="ai-chat-input-row">
+    <input type="text" id="chatInput" placeholder="Tanya apa saja..." onkeypress="if(event.key==='Enter') sendChat()" />
+    <button onclick="sendChat()">Kirim</button>
+  </div>
+  <div class="ai-quick-replies" id="quickReplies"></div>
+</div>
+
+<!-- MODAL AUTH -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-modal" onclick="closeModal()">×</button>
+    <h2 id="modalTitle">Buat Akun</h2>
+    <p class="sub" id="modalSub">Mulai catat keuanganmu hari ini.</p>
+    <div class="tabs">
+      <button class="tab active" id="tabRegister" onclick="switchTab('register')">Daftar</button>
+      <button class="tab" id="tabLogin" onclick="switchTab('login')">Masuk</button>
+    </div>
+    <input type="text" id="authName" placeholder="Nama lengkap" />
+    <input type="email" id="authEmail" placeholder="Email" />
+    <input type="password" id="authPassword" placeholder="Password" />
+    <label class="remember-row">
+      <input type="checkbox" id="rememberMe" />
+      <span>Ingat saya di perangkat ini</span>
+    </label>
+    <button class="btn btn-primary" id="authSubmit" onclick="handleAuth()">Daftar Sekarang</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   BACKGROUND STARS
+============================================================ */
+(function initBgStars() {
+  const container = document.getElementById('bgStars');
+  if (!container) return;
+  for (let i = 0; i < 45; i++) {
+    const s = document.createElement('span');
+    const size = Math.random() * 2.5 + 1;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 70 + '%';
+    s.style.animationDelay = (Math.random() * 4) + 's';
+    container.appendChild(s);
+  }
+})();
+
+/* ============================================================
+   SIDIK JARI — PARTIKEL CAHAYA
+============================================================ */
+(function initFpParticles() {
+  const box = document.getElementById('fpParticles');
+  if (!box) return;
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('i');
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.random() * 120 + 20;
+    p.style.left = (50 + Math.cos(angle) * radius * 0.45) + '%';
+    p.style.top = (50 + Math.sin(angle) * radius * 0.45) + '%';
+    p.style.animationDelay = (Math.random() * 3) + 's';
+    p.style.width = p.style.height = (Math.random() * 3 + 2) + 'px';
+    box.appendChild(p);
+  }
+})();
+
+/* ============================================================
+   SIDIK JARI — SCAN LOGIC + SUARA + VIBRASI
+============================================================ */
+let fpScanning = false;
+let fpProgress = 0;
+let fpInterval = null;
+
+function playScanBeep(freq = 880, dur = 0.05) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playSuccessChime() {
+  [660, 880, 1100].forEach((f, i) => {
+    setTimeout(() => playScanBeep(f, 0.14), i * 110);
+  });
+}
+
+function startFingerprintScan(e) {
+  if (e) e.preventDefault();
+  if (fpScanning) return;
+  fpScanning = true;
+  fpProgress = 0;
+  const stage = document.getElementById('fpStage');
+  const percent = document.getElementById('fpPercent');
+  stage.classList.add('scanning');
+  stage.classList.remove('done');
+  percent.classList.remove('done');
+  percent.textContent = '0%';
+  if (navigator.vibrate) navigator.vibrate(30);
+
+  fpInterval = setInterval(() => {
+    fpProgress += 2;
+    percent.textContent = fpProgress + '%';
+    if (fpProgress % 10 === 0) playScanBeep(700 + fpProgress * 4, 0.03);
+    if (navigator.vibrate && fpProgress % 20 === 0) navigator.vibrate(15);
+    if (fpProgress >= 100) {
+      clearInterval(fpInterval);
+      completeFingerprint();
+    }
+  }, 28);
+}
+
+function stopFingerprintScan() {
+  if (!fpScanning) return;
+  fpScanning = false;
+  const stage = document.getElementById('fpStage');
+  stage.classList.remove('scanning');
+  if (fpInterval) clearInterval(fpInterval);
+  if (fpProgress < 100) {
+    setTimeout(() => {
+      if (!fpScanning) {
+        fpProgress = 0;
+        document.getElementById('fpPercent').textContent = '0%';
+      }
+    }, 450);
+  }
+}
+
+function completeFingerprint() {
+  fpScanning = false;
+  const stage = document.getElementById('fpStage');
+  const percent = document.getElementById('fpPercent');
+  stage.classList.remove('scanning');
+  stage.classList.add('done');
+  percent.classList.add('done');
+  percent.textContent = '100%';
+  playSuccessChime();
+  if (navigator.vibrate) navigator.vibrate([50, 40, 80]);
+
+  setTimeout(() => {
+    document.getElementById('fingerprintScreen').classList.add('hidden');
+    const savedEmail = localStorage.getItem('keuanganku_remember_email');
+    if (savedEmail) {
+      document.getElementById('authEmail').value = savedEmail;
+      document.getElementById('rememberMe').checked = true;
+    }
+  }, 420);
+}
+
+function skipFingerprint() {
+  document.getElementById('fingerprintScreen').classList.add('hidden');
+  const savedEmail = localStorage.getItem('keuanganku_remember_email');
+  if (savedEmail) {
+    document.getElementById('authEmail').value = savedEmail;
+    document.getElementById('rememberMe').checked = true;
+  }
+}
+
+(function initFingerprint() {
+  const stage = document.getElementById('fpStage');
+  if (!stage) return;
+  stage.addEventListener('pointerdown', startFingerprintScan);
+  stage.addEventListener('pointerup', stopFingerprintScan);
+  stage.addEventListener('pointerleave', stopFingerprintScan);
+  stage.addEventListener('pointercancel', stopFingerprintScan);
+  stage.addEventListener('touchstart', startFingerprintScan, {passive:false});
+  stage.addEventListener('touchend', stopFingerprintScan);
+  stage.addEventListener('touchcancel', stopFingerprintScan);
+})();
+
+/* ============================================================
+   CLOCK
+============================================================ */
+function updateClock() {
+  const now = new Date();
+  const time = now.toLocaleTimeString('id-ID', { hour12:false });
+  const date = now.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('clockTime').textContent = time;
+  document.getElementById('clockDate').textContent = date;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ============================================================
+   STATE
+============================================================ */
+let users = JSON.parse(localStorage.getItem('keuanganku_users') || '{}');
+let currentUser = localStorage.getItem('keuanganku_current') || null;
+let transactions = currentUser ? JSON.parse(localStorage.getItem('keuanganku_tx_' + currentUser) || '[]') : [];
+let debts = currentUser ? JSON.parse(localStorage.getItem('keuanganku_debt_' + currentUser) || '[]') : [];
+let installments = currentUser ? JSON.parse(localStorage.getItem('keuanganku_inst_' + currentUser) || '[]') : [];
+let savings = currentUser ? JSON.parse(localStorage.getItem('keuanganku_sav_' + currentUser) || '[]') : [];
+let chatHistory = currentUser ? JSON.parse(localStorage.getItem('keuanganku_chat_' + currentUser) || '[]') : [];
+let authMode = 'register';
+let aiMode = 'umum';
+let aiChatOpen = false;
+
+/* ============================================================
+   AI FAB — DRAG & DROP + CLICK
+============================================================ */
+function initFabDrag() {
+  const fab = document.getElementById('aiFab');
+  if (!fab) return;
+
+  const saved = localStorage.getItem('keuanganku_fab_pos');
+  if (saved) {
+    try {
+      const pos = JSON.parse(saved);
+      fab.style.left = pos.x + 'px';
+      fab.style.top = pos.y + 'px';
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+    } catch(e) {}
+  }
+
+  let isDragging = false;
+  let moved = false;
+  let startX = 0, startY = 0;
+  let offsetX = 0, offsetY = 0;
+
+  fab.addEventListener('pointerdown', (e) => {
+    if (e.target.classList.contains('badge')) return;
+    isDragging = true;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    const rect = fab.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    fab.classList.add('dragging');
+    try { fab.setPointerCapture(e.pointerId); } catch(err) {}
+  });
+
+  fab.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true;
+    let newX = e.clientX - offsetX;
+    let newY = e.clientY - offsetY;
+    newX = Math.max(0, Math.min(window.innerWidth - 64, newX));
+    newY = Math.max(0, Math.min(window.innerHeight - 64, newY));
+    fab.style.left = newX + 'px';
+    fab.style.top = newY + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+  });
+
+  fab.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    fab.classList.remove('dragging');
+    try { fab.releasePointerCapture(e.pointerId); } catch(err) {}
+
+    if (moved) {
+      const rect = fab.getBoundingClientRect();
+      localStorage.setItem('keuanganku_fab_pos', JSON.stringify({ x: rect.left, y: rect.top }));
+      positionChatPanel();
+    } else {
+      toggleAIChat();
+    }
+  });
+
+  fab.addEventListener('pointercancel', () => {
+    isDragging = false;
+    moved = false;
+    fab.classList.remove('dragging');
+  });
+}
+
+function positionChatPanel() {
+  const panel = document.getElementById('aiChatPanel');
+  const fab = document.getElementById('aiFab');
+  if (!panel || !fab) return;
+  const rect = fab.getBoundingClientRect();
+  const panelW = 380;
+  const panelH = 520;
+  let right = window.innerWidth - rect.right;
+  let bottom = window.innerHeight - rect.top + 20;
+  panel.style.right = Math.max(12, Math.min(window.innerWidth - panelW - 12, right)) + 'px';
+  panel.style.bottom = Math.max(12, Math.min(window.innerHeight - panelH - 12, bottom)) + 'px';
+  panel.style.left = 'auto';
+  panel.style.top = 'auto';
+}
+
+function toggleAIChat() {
+  aiChatOpen = !aiChatOpen;
+  const panel = document.getElementById('aiChatPanel');
+  const badge = document.getElementById('aiBadge');
+  if (aiChatOpen) {
+    panel.classList.add('active');
+    if (badge) badge.style.display = 'none';
+    positionChatPanel();
+    if (chatHistory.length === 0) {
+      addAIMessage("Halo! 👋 Saya **AI Satria**. Ada kabar apa hari ini? 😊\n\nSaya bisa bantu soal **keuangan**, **motivasi**, atau **pertanyaan umum** seperti sains, teknologi, kesehatan, agama, dan banyak lagi. Coba tanya apa saja!");
+    }
+    renderChat();
+  } else {
+    panel.classList.remove('active');
+  }
+}
+
+function closeAIChat() {
+  aiChatOpen = false;
+  document.getElementById('aiChatPanel').classList.remove('active');
+}
+
+/* ============================================================
+   MOTIVASI (150+)
+============================================================ */
+const MOTIVASI_LIST = [
+  "Jangan menabung dari sisa pengeluaran, tapi keluarkan dari tabunganmu. — Warren Buffett",
+  "Kekayaan bukanlah tentang memiliki banyak uang, tapi tentang memiliki banyak pilihan. — Chris Rock",
+  "Investasi terbaik adalah investasi pada diri sendiri. — Warren Buffett",
+  "Disiplin adalah jembatan antara impian dan pencapaian. — Jim Rohn",
+  "Orang kaya membeli aset, orang miskin membeli barang, orang kelas menengah membeli liabilitas. — Robert Kiyosaki",
+  "Harga dari disiplin jauh lebih murah daripada harga dari penyesalan.",
+  "Setiap rupiah yang kamu hemat hari ini adalah rupiah yang bekerja untukmu di masa depan.",
+  "Kesuksesan finansial bukan tentang seberapa banyak kamu menghasilkan, tapi seberapa banyak yang kamu simpan.",
+  "Hidup bukan tentang menunggu badai berlalu, tapi tentang belajar menari di tengah hujan. — Vivian Greene",
+  "Kamu lebih berani daripada yang kamu percaya, lebih kuat daripada yang kamu kira. — A.A. Milne",
+  "Satu-satunya cara untuk melakukan pekerjaan hebat adalah mencintai apa yang kamu lakukan. — Steve Jobs",
+  "Masa depan adalah milik mereka yang percaya pada keindahan impian mereka. — Eleanor Roosevelt",
+  "Tidak ada lift menuju kesuksesan. Kamu harus naik lewat tangga. — Joe Girard",
+  "Jika kamu ingin hidup bahagia, ikat hidupmu pada tujuan, bukan pada orang atau benda. — Albert Einstein",
+  "Keberhasilan bukanlah kunci kebahagiaan. Kebahagiaanlah kunci keberhasilan. — Albert Schweitzer",
+  "Lakukan apa yang kamu bisa, dengan apa yang kamu punya, di mana kamu berada. — Theodore Roosevelt",
+  "Hidup adalah 10% apa yang terjadi padamu dan 90% bagaimana kamu menyikapinya. — Charles R. Swindoll",
+  "Jangan menunggu kesempatan, ciptakan kesempatan. — George Bernard Shaw",
+  "Cara terbaik memprediksi masa depan adalah dengan menciptakannya. — Peter Drucker",
+  "Kamu tidak pernah terlalu tua untuk menetapkan tujuan baru atau bermimpi mimpi baru. — C.S. Lewis",
+  "Rahasia untuk maju adalah memulai. — Mark Twain",
+  "Kebahagiaan bukanlah sesuatu yang siap kamu buat. Kebahagiaan datang dari tindakanmu sendiri. — Dalai Lama",
+  "Pendidikan adalah senjata paling ampuh yang bisa kamu gunakan untuk mengubah dunia. — Nelson Mandela",
+  "Jangan takut untuk menyerah pada hal yang baik demi hal yang luar biasa. — John D. Rockefeller",
+  "Investasi dalam pengetahuan selalu membayar bunga terbaik. — Benjamin Franklin",
+  "Kesederhanaan adalah kekayaan tertinggi. — Plato",
+  "Bukan seberapa banyak yang kamu miliki, tapi seberapa banyak yang kamu nikmati.",
+  "Mulailah dari mana kamu berada. Gunakan apa yang kamu punya. Lakukan apa yang kamu bisa. — Arthur Ashe",
+  "Sukses adalah kemampuan untuk beralih dari satu kegagalan ke kegagalan lain tanpa kehilangan antusiasme. — Winston Churchill",
+  "Hidup bukan tentang menemukan dirimu, tapi tentang menciptakan dirimu. — George Bernard Shaw",
+  "Tindakan adalah fondasi dasar kesuksesan. — Pablo Picasso",
+  "Jika kamu tidak merencanakan hidupmu, orang lain akan merencanakannya untukmu. — Jim Rohn",
+  "Kamu adalah rata-rata dari lima orang yang paling sering kamu habiskan waktu bersamamu. — Jim Rohn",
+  "Kebiasaan kecil yang konsisten mengalahkan tindakan besar yang jarang dilakukan.",
+  "Jangan menunggu motivasi datang. Mulailah, dan motivasi akan menyusul.",
+  "Setiap hari adalah kesempatan baru untuk menjadi versi terbaik dari dirimu.",
+  "Uang bukan segalanya, tapi segalanya butuh uang. Kelola dengan bijak.",
+  "Kebebasan finansial adalah ketika kamu tidak perlu bekerja untuk uang, tapi uang bekerja untukmu.",
+  "Jangan iri pada kesuksesan orang lain. Mereka juga pernah berada di titik nol.",
+  "Tabunganmu adalah tentara yang siap berperang melawan kejutan hidup.",
+  "Investasi terbaik adalah melunasi utangmu terlebih dahulu.",
+  "Jangan beli barang karena diskon, beli karena kamu butuh.",
+  "Gaya hidup harus mengikuti penghasilan, bukan sebaliknya.",
+  "Dana darurat adalah bantal yang menyelamatkanmu saat jatuh.",
+  "Belajar mengelola uang adalah keterampilan hidup yang wajib dikuasai.",
+  "Kamu tidak perlu kaya untuk mulai berinvestasi, kamu perlu mulai berinvestasi untuk kaya.",
+  "Jangan takut gagal, takutlah tidak mencoba.",
+  "Waktu adalah aset paling berharga yang tidak bisa kamu beli kembali.",
+  "Kesehatan adalah kekayaan yang sesungguhnya.",
+  "Keluarga adalah investasi yang tidak ternilai harganya.",
+  "Ilmu tanpa amal seperti pohon tanpa buah.",
+  "Jangan menunda pekerjaan baik, karena kesempatan tidak menunggu.",
+  "Berbuat baiklah tanpa mengharap balasan, karena kebaikan akan kembali dengan cara yang tak terduga.",
+  "Sabar adalah kunci dari segala kesuksesan.",
+  "Jangan bandingkan hidupmu dengan orang lain. Setiap orang punya jalannya sendiri.",
+  "Syukuri apa yang kamu miliki, maka kamu akan diberi lebih banyak.",
+  "Hidup sederhana adalah seni yang jarang dikuasai orang kaya.",
+  "Jangan pernah meremehkan kekuatan doa dan usaha.",
+  "Kegagalan hari ini adalah pelajaran untuk kesuksesan esok.",
+  "Jadilah orang yang terus belajar, karena dunia terus berubah.",
+  "Bersikap baiklah pada dirimu sendiri. Kamu sudah berjuang sejauh ini.",
+  "Istirahat bukan berarti menyerah, tapi mengisi ulang tenaga.",
+  "Jangan lupa bersyukur di setiap langkah, sekecil apa pun.",
+  "Mimpi besar dimulai dari langkah kecil.",
+  "Konsistensi mengalahkan bakat yang tidak terlatih.",
+  "Jangan takut bermimpi besar, takutlah tidak mencoba.",
+  "Setiap ahli pernah menjadi pemula.",
+  "Kesempatan tidak datang dua kali, tapi bisa diciptakan.",
+  "Jangan biarkan rasa takut menghentikan langkahmu.",
+  "Berani mengambil risiko adalah awal dari kesuksesan.",
+  "Kegagalan adalah guru terbaik jika kita mau belajar.",
+  "Hidup ini singkat, jangan habiskan waktu untuk hal yang tidak berarti.",
+  "Cinta pada pekerjaan adalah kunci kebahagiaan.",
+  "Jangan lupa bahagia, karena bahagia adalah tujuan hidup.",
+  "Kesehatan mental sama pentingnya dengan kesehatan fisik.",
+  "Jangan ragu untuk meminta bantuan saat kamu membutuhkannya.",
+  "Kamu tidak harus sempurna untuk memulai.",
+  "Mulailah dari sekarang, karena 'nanti' tidak pernah datang.",
+  "Setiap rupiah yang kamu kelola dengan baik adalah investasi untuk masa depanmu.",
+  "Jangan biarkan gaya hidup orang lain menentukan gaya hidupmu.",
+  "Belajarlah berhemat tanpa menjadi pelit.",
+  "Bersikap dermawanlah, karena rezeki tidak akan berkurang karena sedekah.",
+  "Jangan lupa zakat, karena di dalam harta kita ada hak orang lain.",
+  "Kejujuran adalah modal terbesar dalam berbisnis.",
+  "Jangan pernah berhenti belajar tentang keuangan.",
+  "Investasi emas, properti, atau saham — pilih yang sesuai profil risikomu.",
+  "Jangan taruh semua telur dalam satu kerangjang.",
+  "Diversifikasi adalah kunci investasi yang aman.",
+  "Jangan berutang untuk hal konsumtif.",
+  "Utang produktif boleh, utang konsumtif hindari.",
+  "Catat setiap pengeluaranmu, maka kamu akan sadar ke mana uangmu pergi.",
+  "Anggaran adalah peta menuju kebebasan finansial.",
+  "Jangan menabung setelah belanja, belanjalah setelah menabung.",
+  "Sisihkan 10% penghasilanmu untuk ditabung setiap bulan.",
+  "Dana pensiun harus direncanakan sejak dini.",
+  "Asuransi adalah proteksi, bukan investasi.",
+  "Jangan lupa bayar pajak, itu kewajiban warga negara.",
+  "Kebebasan finansial bukan berarti kaya raya, tapi cukup dan tenang.",
+  "Kaya bukan berarti banyak uang, tapi banyak pilihan.",
+  "Jangan ukur kesuksesan dari jumlah followers, tapi dari kualitas hidupmu.",
+  "Media sosial adalah highlight reel, bukan realita.",
+  "Jangan iri pada hidup orang lain, fokus pada hidupmu sendiri.",
+  "Kamu tidak perlu validasi orang lain untuk bahagia.",
+  "Hidup sesuai kemampuan adalah bentuk kebijaksanaan.",
+  "Jangan beli barang hanya karena FOMO.",
+  "Diskon bukan alasan untuk membeli barang yang tidak kamu butuhkan.",
+  "Barang branded tidak menjamin kebahagiaan.",
+  "Kebahagiaan datang dari pengalaman, bukan barang.",
+  "Luangkan waktu untuk keluarga, karena uang bisa dicari, waktu tidak.",
+  "Jangan lupa olahraga, kesehatan adalah investasi jangka panjang.",
+  "Tidur cukup, karena kesehatan mental dimulai dari tidur yang cukup.",
+  "Jangan lupa bersosialisasi, manusia adalah makhluk sosial.",
+  "Jangan lupa berdoa, karena usaha tanpa doa seperti pohon tanpa akar.",
+  "Syukur adalah kunci kebahagiaan.",
+  "Jangan membandingkan dirimu dengan orang lain, bandingkan dengan dirimu kemarin.",
+  "Progres kecil tetap progres. Rayakan setiap pencapaian.",
+  "Jangan takut memulai dari nol, karena dari nol kita belajar banyak hal.",
+  "Kegagalan adalah awal dari kesuksesan jika kita mau belajar.",
+  "Jangan biarkan masa lalu menghantui masa depanmu.",
+  "Maafkan dirimu sendiri atas kesalahan masa lalu.",
+  "Hidup ini adalah perjalanan, bukan perlombaan.",
+  "Nikmati prosesnya, bukan hanya hasilnya.",
+  "Jangan lupa tersenyum, karena senyum adalah obat termurah.",
+  "Berbuat baiklah pada siapa pun, karena kebaikan akan kembali.",
+  "Jangan lupa mendengarkan, karena mendengarkan adalah bentuk kasih sayang.",
+  "Jangan lupa berterima kasih, karena itu adalah bentuk syukur.",
+  "Jangan lupa meminta maaf jika salah, karena itu adalah bentuk kedewasaan.",
+  "Jangan lupa memaafkan, karena itu adalah bentuk kebebasan.",
+  "Jangan lupa berbagi, karena berbagi adalah bentuk kebahagiaan.",
+  "Jangan lupa belajar, karena belajar adalah bentuk investasi.",
+  "Jangan lupa bermimpi, karena mimpi adalah awal dari kenyataan.",
+  "Jangan lupa berusaha, karena usaha adalah kunci kesuksesan.",
+  "Jangan lupa berdoa, karena doa adalah kekuatan.",
+  "Jangan lupa bersyukur, karena syukur adalah kunci kebahagiaan.",
+  "Uang bisa membeli rumah, tapi tidak bisa membeli keluarga.",
+  "Uang bisa membeli jam, tapi tidak bisa membeli waktu.",
+  "Uang bisa membeli buku, tapi tidak bisa membeli ilmu.",
+  "Uang bisa membeli obat, tapi tidak bisa membeli kesehatan.",
+  "Uang bisa membeli jabatan, tapi tidak bisa membeli hormat.",
+  "Uang bisa membeli teman, tapi tidak bisa membeli sahabat.",
+  "Uang bisa membeli kemewahan, tapi tidak bisa membeli kebahagiaan.",
+  "Jadi, jangan hanya mengejar uang. Kejar juga kebahagiaan, kesehatan, dan ketenangan.",
+  "Hidup seimbang adalah kunci kebahagiaan sejati.",
+  "Kepemimpinan adalah tentang membuat orang lain lebih baik. — Jack Welch",
+  "Manajemen adalah melakukan hal yang benar; kepemimpinan adalah melakukan hal yang benar. — Peter Drucker",
+  "Jangan pernah meremehkan kekuatan perubahan kecil yang dilakukan secara konsisten.",
+  "Orang sukses bangun pagi, orang gagal tidur larut.",
+  "Kamu tidak akan pernah tahu hasilnya jika tidak mencoba.",
+  "Keberanian adalah melanjutkan meski rasa takut ada.",
+  "Jangan biarkan orang lain menentukan nilai dirimu.",
+  "Hidup adalah pilihan. Pilih untuk bahagia.",
+  "Setiap masalah pasti ada solusinya. Jangan menyerah.",
+  "Kesuksesan adalah hasil dari persiapan, kerja keras, dan belajar dari kegagalan.",
+  "Kamu berharga, jangan pernah meragukan itu.",
+  "Jangan lupa untuk bermimpi besar, karena mimpi adalah awal dari kenyataan.",
+  "Jangan lupa untuk berusaha, karena usaha adalah kunci kesuksesan.",
+  "Jangan lupa untuk berdoa, karena doa adalah kekuatan.",
+  "Jangan lupa untuk bersyukur, karena syukur adalah kunci kebahagiaan.",
+  "Jangan lupa untuk berbagi, karena berbagi adalah kebahagiaan.",
+  "Jangan lupa untuk memaafkan, karena memaafkan adalah kebebasan.",
+  "Jangan lupa untuk meminta maaf, karena meminta maaf adalah kedewasaan.",
+  "Jangan lupa untuk berterima kasih, karena berterima kasih adalah syukur.",
+  "Jangan lupa untuk mendengarkan, karena mendengarkan adalah kasih sayang.",
+  "Jangan lupa untuk tersenyum, karena senyum adalah obat termurah."
+];
+
+/* ============================================================
+   AI KNOWLEDGE BASE
+============================================================ */
+const AI_KB = [
+  { keywords:['halo','hai','hi','hello','pagi','siang','sore','malam','assalamualaikum'],
+    answer:"Halo! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Saya bisa bantu soal **keuangan**, **motivasi**, atau **pertanyaan umum** seperti sains, teknologi, kesehatan, pendidikan, agama, dan banyak lagi. Ada yang bisa saya bantu?" },
+  { keywords:['siapa kamu','kamu siapa','nama kamu','apa itu kamu'],
+    answer:"Saya **AI Satria** 🤖 — asisten cerdas di KeuanganKu. Saya dirancang untuk membantu kamu mengelola keuangan, memberikan motivasi, dan menjawab pertanyaan umum. Saya berjalan langsung di browser kamu (tanpa server), jadi privasi aman." },
+  { keywords:['apa kabar','kabar','how are you'],
+    answer:"Saya baik! 😊 Terima kasih sudah bertanya. Ada kabar apa hari ini? Semoga harimu menyenangkan!" },
+  { keywords:['terima kasih','makasih','thanks','thank you','thx'],
+    answer:"Sama-sama! 😊 Senang bisa membantu. Jangan ragu bertanya lagi ya!" },
+  { keywords:['bye','selamat tinggal','sampai jumpa','dadah'],
+    answer:"Sampai jumpa! 👋 Semoga harimu menyenangkan. Jangan lupa kelola keuanganmu dengan baik ya!" },
+  { keywords:['ibukota indonesia','ibu kota indonesia'],
+    answer:"Ibu kota Indonesia adalah **Jakarta**. Namun, saat ini sedang dalam proses pemindahan ke **Ibu Kota Nusantara (IKN)** di Kalimantan Timur. 🏙️" },
+  { keywords:['presiden indonesia','presiden ri','siapa presiden'],
+    answer:"Presiden Indonesia saat ini (2024–2029) adalah **Prabowo Subianto**, dengan wakil presiden **Gibran Rakabuming Raka**. 🇮🇩" },
+  { keywords:['apa itu ai','kecerdasan buatan','artificial intelligence'],
+    answer:"**AI (Artificial Intelligence)** atau kecerdasan buatan adalah teknologi yang memungkinkan mesin meniru kemampuan manusia seperti belajar, berpikir, dan memecahkan masalah. Contohnya: chatbot, rekomendasi film, mobil otonom, dan asisten virtual." },
+  { keywords:['apa itu machine learning','machine learning','ml'],
+    answer:"**Machine Learning (ML)** adalah cabang AI yang memungkinkan komputer belajar dari data tanpa diprogram secara eksplisit. Contoh: filter spam, rekomendasi Netflix, dan pengenalan wajah." },
+  { keywords:['apa itu internet','internet'],
+    answer:"**Internet** adalah jaringan global komputer yang saling terhubung. Internet memungkinkan kita mengakses informasi, berkomunikasi, dan bertransaksi secara online. 🌐" },
+  { keywords:['apa itu inflasi','inflasi'],
+    answer:"**Inflasi** adalah kenaikan harga barang dan jasa secara umum dan terus-menerus dalam jangka waktu tertentu. Efeknya: uangmu makin berkurang daya belinya. Karena itu, penting berinvestasi agar nilai uangmu tidak tergerus inflasi. 📈" },
+  { keywords:['apa itu investasi','investasi'],
+    answer:"**Investasi** adalah menempatkan uang atau aset dengan harapan mendapat keuntungan di masa depan. Contoh: saham, reksa dana, emas, properti, dan deposito. Pilih investasi sesuai profil risiko dan tujuanmu. 💰" },
+  { keywords:['apa itu saham','saham'],
+    answer:"**Saham** adalah bukti kepemilikan sebagian dari sebuah perusahaan. Jika kamu membeli saham, kamu jadi pemilik sebagian perusahaan tersebut dan berhak atas dividen serta keuntungan dari kenaikan harga saham. 📊" },
+  { keywords:['apa itu reksa dana','reksa dana'],
+    answer:"**Reksa dana** adalah wadah yang menghimpun dana dari banyak investor untuk dibelikan portofolio efek (saham, obligasi, pasar uang) oleh manajer investasi. Cocok untuk pemula karena dikelola profesional. 📈" },
+  { keywords:['apa itu obligasi','obligasi'],
+    answer:"**Obligasi** adalah surat utang yang diterbitkan perusahaan atau pemerintah. Kamu meminjamkan uang, lalu mendapat bunga (kupon) secara berkala dan pengembalian pokok saat jatuh tempo. 📜" },
+  { keywords:['apa itu kripto','crypto','bitcoin','kriptocurrency'],
+    answer:"**Kripto** adalah mata uang digital yang menggunakan teknologi blockchain. Contoh: Bitcoin, Ethereum. Kripto bersifat volatil (naik-turun tajam), jadi hanya investasikan dana yang siap hilang. ⚠️" },
+  { keywords:['apa itu blockchain','blockchain'],
+    answer:"**Blockchain** adalah teknologi buku besar digital yang terdesentralisasi dan aman. Setiap transaksi dicatat dalam blok yang saling terhubung dan tidak bisa diubah. Teknologi ini mendasari kripto. 🔗" },
+  { keywords:['apa itu dana darurat','dana darurat','emergency fund'],
+    answer:"**Dana darurat** adalah tabungan yang disisihkan untuk kejadian tak terduga (sakit, PHK, bencana). Idealnya 3–6 kali pengeluaran bulanan. Simpan di tempat yang mudah dicairkan seperti tabungan atau deposito. 🛡️" },
+  { keywords:['apa itu kredit','kredit','utang','hutang'],
+    answer:"**Kredit/utang** adalah pinjaman yang harus dikembalikan dengan bunga. Utang produktif (untuk usaha/aset) boleh, tapi hindari utang konsumtif (beli barang mewah). Kelola utang dengan bijak! 💳" },
+  { keywords:['apa itu asuransi','asuransi'],
+    answer:"**Asuransi** adalah perlindungan finansial terhadap risiko tertentu (sakit, kecelakaan, kematian). Kamu membayar premi, dan perusahaan asuransi menanggung kerugian jika risiko terjadi. 🛡️" },
+  { keywords:['apa itu pajak','pajak'],
+    answer:"**Pajak** adalah iuran wajib rakyat kepada negara yang digunakan untuk pembangunan. Di Indonesia, ada PPh, PPN, dan lainnya. Bayar pajak adalah kewajiban warga negara. 🇮🇩" },
+  { keywords:['apa itu zakat','zakat'],
+    answer:"**Zakat** adalah harta tertentu yang wajib dikeluarkan umat Muslim untuk diberikan kepada yang berhak (8 asnaf). Zakat mal (harta) biasanya 2,5% dari harta yang telah mencapai nisab. 🤲" },
+  { keywords:['apa itu sedekah','sedekah'],
+    answer:"**Sedekah** adalah pemberian sukarela kepada orang lain tanpa batasan jumlah. Sedekah tidak mengurangi rezeki, justru membuka pintu rezeki lainnya. 🤲" },
+  { keywords:['cara menabung','menabung','nabung'],
+    answer:"Cara menabung efektif:\n1. **Sisihkan di awal** (pay yourself first), bukan dari sisa.\n2. **Targetkan 10–20%** dari penghasilan.\n3. **Pisahkan rekening** tabungan dan belanja.\n4. **Otomatiskan** transfer ke tabungan.\n5. **Catat pengeluaran** agar sadar ke mana uang pergi. 💰" },
+  { keywords:['cara berhemat','berhemat','hemat'],
+    answer:"Tips berhemat:\n1. **Buat anggaran** bulanan.\n2. **Bedakan kebutuhan vs keinginan**.\n3. **Masak sendiri** daripada beli.\n4. **Kurangi langganan** yang tidak perlu.\n5. **Beli barang berkualitas** agar tahan lama.\n6. **Hindari FOMO** dan diskon palsu. 🧠" },
+  { keywords:['cara investasi','mulai investasi','investasi pemula'],
+    answer:"Cara mulai investasi untuk pemula:\n1. **Siapkan dana darurat** dulu.\n2. **Lunasi utang** berbunga tinggi.\n3. **Tentukan tujuan** dan profil risiko.\n4. **Mulai dari reksa dana pasar uang** atau deposito.\n5. **Diversifikasi** portofolio.\n6. **Investasi jangka panjang**, jangan spekulasi. 📈" },
+  { keywords:['cara keluar dari utang','lunasi utang','bebas utang'],
+    answer:"Strategi bebas utang:\n1. **Catat semua utang** (jumlah, bunga, jatuh tempo).\n2. **Prioritaskan bunga tertinggi** (metode avalanche).\n3. **Alokasikan dana ekstra** untuk bayar utang.\n4. **Hindari utang baru**.\n5. **Komunikasi dengan kreditur** jika kesulitan.\n6. **Sabar dan konsisten**. 💪" },
+  { keywords:['cara kaya','jadi kaya','cepat kaya','rich'],
+    answer:"Tidak ada cara instan jadi kaya. Tapi kunci sukses finansial:\n1. **Hasilkan lebih banyak** (upgrade skill, bisnis, side hustle).\n2. **Simpan lebih banyak** (hidup di bawah kemampuan).\n3. **Investasikan sisanya** (saham, properti, usaha).\n4. **Hindari utang konsumtif**.\n5. **Konsisten** dan sabar.\n\nIngat: kaya bukan hanya soal uang, tapi juga kebahagiaan dan ketenangan. 💎" },
+  { keywords:['cara mengatur keuangan','atur keuangan','kelola keuangan'],
+    answer:"Cara mengatur keuangan:\n1. **Catat pemasukan & pengeluaran**.\n2. **Buat anggaran** (50% kebutuhan, 30% keinginan, 20% tabungan/investasi).\n3. **Siapkan dana darurat**.\n4. **Lunasi utang**.\n5. **Investasi** untuk tujuan jangka panjang.\n6. **Evaluasi** setiap bulan. 📊" },
+  { keywords:['kesehatan','cara sehat','hidup sehat','olahraga'],
+    answer:"Tips hidup sehat:\n1. **Olahraga** 30 menit/hari.\n2. **Makan bergizi seimbang**.\n3. **Tidur cukup** 7–8 jam.\n4. **Minum air putih** 8 gelas/hari.\n5. **Kelola stres** (meditasi, hobi).\n6. **Cek kesehatan** rutin. 💪" },
+  { keywords:['cara belajar','belajar efektif','fokus belajar'],
+    answer:"Tips belajar efektif:\n1. **Teknik Pomodoro** (25 menit fokus, 5 menit istirahat).\n2. **Active recall** (uji diri sendiri).\n3. **Spaced repetition** (ulangi berkala).\n4. **Ajarkan ke orang lain** (Feynman technique).\n5. **Hindari multitasking**.\n6. **Tidur cukup** agar otak konsolidasi memori. 📚" },
+  { keywords:['cara produktif','produktif','manajemen waktu','time management'],
+    answer:"Tips produktif:\n1. **Prioritaskan tugas penting** (Eisenhower matrix).\n2. **Buat to-do list** harian.\n3. **Teknik Pomodoro**.\n4. **Hindari distraksi** (matikan notifikasi).\n5. **Istirahat cukup**.\n6. **Refleksi** di akhir hari. ⏰" },
+  { keywords:['cara bahagia','bahagia','kebahagiaan','happiness'],
+    answer:"Tips bahagia:\n1. **Bersyukur** atas hal kecil.\n2. **Jaga hubungan** dengan orang terdekat.\n3. **Olahraga** dan **tidur cukup**.\n4. **Berbuat baik** ke orang lain.\n5. **Kejar tujuan** yang bermakna.\n6. **Hindari membandingkan diri** dengan orang lain. 😊" },
+  { keywords:['cara mengatasi stres','stres','stress','cemas','anxiety'],
+    answer:"Tips mengatasi stres:\n1. **Tarik napas dalam** (teknik 4-7-8).\n2. **Olahraga** rutin.\n3. **Tulis jurnal** untuk menuangkan pikiran.\n4. **Batasi media sosial**.\n5. **Bicara dengan orang terpercaya**.\n6. **Jika berat, konsultasi ke profesional** (psikolog/psikiater). 🧘" },
+  { keywords:['cara mengatasi malas','malas','mager','motivasi kerja'],
+    answer:"Tips mengatasi malas:\n1. **Mulai dari tugas kecil** (2 menit rule).\n2. **Pecah tugas besar** jadi kecil.\n3. **Cari alasan 'mengapa'** yang kuat.\n4. **Lingkungan** yang mendukung.\n5. **Reward** diri sendiri setelah selesai.\n6. **Ingat: motivasi menyusul setelah mulai**. 🚀" },
+  { keywords:['apa itu ekonomi','ekonomi'],
+    answer:"**Ekonomi** adalah ilmu yang mempelajari bagaimana manusia mengelola sumber daya yang terbatas untuk memenuhi kebutuhan yang tidak terbatas. Cabangnya: mikroekonomi dan makroekonomi. 📊" },
+  { keywords:['apa itu gdp','gdp','pdb','produk domestik bruto'],
+    answer:"**GDP (PDB)** adalah total nilai barang dan jasa yang diproduksi suatu negara dalam periode tertentu. GDP adalah indikator utama pertumbuhan ekonomi. 📈" },
+  { keywords:['apa itu entrepreneur','pengusaha','wirausaha','entrepreneur'],
+    answer:"**Entrepreneur** adalah orang yang menciptakan bisnis baru dengan mengambil risiko untuk mendapatkan keuntungan. Kunci sukses: inovasi, kerja keras, dan ketahanan mental. 💼" },
+  { keywords:['apa itu bisnis','bisnis'],
+    answer:"**Bisnis** adalah kegiatan menghasilkan produk/jasa untuk dijual dengan tujuan mendapat keuntungan. Bisnis yang baik: memecahkan masalah, memberi nilai, dan berkelanjutan. 💼" },
+  { keywords:['apa itu startup','startup'],
+    answer:"**Startup** adalah perusahaan baru dengan model bisnis yang dapat berkembang cepat dan skalabel. Contoh: Gojek, Tokopedia, Traveloka. 🚀" },
+  { keywords:['apa itu umkm','umkm'],
+    answer:"**UMKM** adalah Usaha Mikro, Kecil, dan Menengah. UMKM adalah tulang punggung ekonomi Indonesia, menyerap banyak tenaga kerja. 🇮🇩" },
+  { keywords:['apa itu pajak penghasilan','pph','pajak penghasilan'],
+    answer:"**PPh (Pajak Penghasilan)** adalah pajak yang dikenakan atas penghasilan seseorang atau badan usaha. Di Indonesia, tarifnya progresif untuk orang pribadi. 🇮🇩" },
+  { keywords:['apa itu ppn','ppn','pajak pertambahan nilai'],
+    answer:"**PPN** adalah pajak yang dikenakan atas konsumsi barang/jasa. Di Indonesia, tarif PPN saat ini 11% (per 2022). 🧾" },
+  { keywords:['apa itu kartu kredit','kartu kredit'],
+    answer:"**Kartu kredit** adalah alat pembayaran yang memungkinkan kamu berutang sementara. Bayar tagihan penuh setiap bulan agar tidak kena bunga tinggi. 💳" },
+  { keywords:['apa itu paylater','paylater','paylater indonesia'],
+    answer:"**Paylater** adalah layanan beli sekarang bayar nanti. Praktis, tapi hati-hati bunga dan denda! Gunakan hanya untuk kebutuhan mendesak. ⚠️" },
+  { keywords:['apa itu fintech','fintech'],
+    answer:"**Fintech** (financial technology) adalah teknologi yang diterapkan pada layanan keuangan. Contoh: GoPay, OVO, Dana, pinjaman online, dan investasi online. 💻" },
+  { keywords:['apa itu literasi keuangan','literasi keuangan'],
+    answer:"**Literasi keuangan** adalah pengetahuan dan keterampilan untuk mengelola keuangan pribadi. Semakin tinggi literasi keuangan, semakin bijak dalam mengambil keputusan finansial. 📚" },
+  { keywords:['apa itu tabungan','tabungan'],
+    answer:"**Tabungan** adalah uang yang disisihkan untuk digunakan di masa depan. Tabungan bisa di bank, celengan, atau investasi jangka pendek. 💰" },
+  { keywords:['apa itu deposito','deposito'],
+    answer:"**Deposito** adalah produk bank di mana kamu menyimpan uang untuk jangka waktu tertentu dan mendapat bunga lebih tinggi dari tabungan biasa. Uang tidak bisa dicairkan sebelum jatuh tempo. 🏦" },
+  { keywords:['apa itu bunga majemuk','bunga majemuk','compound interest'],
+    answer:"**Bunga majemuk** adalah bunga yang dihitung dari pokok + bunga sebelumnya. Efeknya: uangmu tumbuh eksponensial! Ini kekuatan terbesar dalam investasi. Contoh: Rp1 juta dengan bunga 10%/tahun jadi ~Rp2,6 juta dalam 10 tahun. 📈" },
+  { keywords:['apa itu inflasi','inflasi indonesia'],
+    answer:"**Inflasi** adalah kenaikan harga barang secara umum. Di Indonesia, inflasi biasanya 2–4% per tahun. Artinya, uang Rp1 juta tahun depan setara dengan ~Rp960 ribu hari ini. 💸" },
+  { keywords:['apa itu resesi','resesi'],
+    answer:"**Resesi** adalah kondisi ekonomi yang menurun signifikan dalam jangka waktu tertentu (biasanya 2 kuartal berturut-turut). Dampaknya: PHK, penurunan daya beli, dan ketidakpastian. 📉" },
+  { keywords:['apa itu apbn','apbn','anggaran pendapatan belanja negara'],
+    answer:"**APBN** adalah rencana keuangan tahunan pemerintah Indonesia yang disetujui DPR. Isinya: pendapatan (pajak, non-pajak) dan belanja negara. 🇮🇩" },
+  { keywords:['apa itu bumn','bumn'],
+    answer:"**BUMN** adalah Badan Usaha Milik Negara, perusahaan yang dimiliki pemerintah. Contoh: Pertamina, PLN, Telkom, Bank Mandiri. 🇮🇩" },
+  { keywords:['apa itu koperasi','koperasi'],
+    answer:"**Koperasi** adalah badan usaha yang beranggotakan orang-orang dengan asas kekeluargaan. Anggota koperasi adalah pemilik sekaligus pengguna jasa. 🤝" },
+  { keywords:['apa itu saham syariah','saham syariah'],
+    answer:"**Saham syariah** adalah saham perusahaan yang memenuhi kriteria syariah Islam (tidak bergerak di bidang haram, rasio utang tertentu). Tercatat di ISSI (Indeks Saham Syariah Indonesia). 🕌" },
+  { keywords:['apa itu sukuk','sukuk'],
+    answer:"**Sukuk** adalah obligasi syariah. Bedanya dengan obligasi konvensional: sukuk berbasis aset dan bagi hasil, bukan bunga. 🕌" },
+  { keywords:['apa itu asuransi syariah','asuransi syariah'],
+    answer:"**Asuransi syariah** adalah asuransi berbasis prinsip tolong-menolong (ta'awun) dan bagi hasil, bukan transfer risiko. 🕌" },
+  { keywords:['apa itu bank syariah','bank syariah'],
+    answer:"**Bank syariah** adalah bank yang beroperasi berdasarkan prinsip syariah Islam (bagi hasil, jual beli, sewa). Contoh: BSI, Muamalat. 🕌" },
+  { keywords:['apa itu riba','riba'],
+    answer:"**Riba** adalah tambahan yang diambil dari pokok pinjaman (bunga). Dalam Islam, riba dilarang karena eksploitatif. 🕌" },
+  { keywords:['apa itu gharar','gharar'],
+    answer:"**Gharar** adalah ketidakjelasan dalam transaksi. Dalam Islam, transaksi yang mengandung gharar berlebihan dilarang. 🕌" },
+  { keywords:['apa itu maysir','maysir'],
+    answer:"**Maysir** adalah perjudian atau untung-untungan. Dalam Islam, maysir dilarang karena merugikan salah satu pihak. 🕌" },
+  { keywords:['apa itu zakat mal','zakat mal'],
+    answer:"**Zakat mal** adalah zakat atas harta (uang, emas, saham, properti) yang telah mencapai nisab dan haul. Kadarnya 2,5%. 🤲" },
+  { keywords:['apa itu zakat fitrah','zakat fitrah'],
+    answer:"**Zakat fitrah** adalah zakat yang wajib dikeluarkan umat Muslim di bulan Ramadan sebelum Idul Fitri. Berupa makanan pokok (2,5 kg beras) atau uang setara. 🤲" },
+  { keywords:['apa itu wakaf','wakaf'],
+    answer:"**Wakaf** adalah menahan harta untuk digunakan bagi kepentingan umum (masjid, sekolah, rumah sakit) secara permanen. Pahala mengalir terus. 🤲" },
+  { keywords:['apa itu infak','infak'],
+    answer:"**Infak** adalah membelanjakan harta untuk kebaikan. Bedanya dengan zakat: infak tidak ada ketentuan jumlah dan waktu. 🤲" },
+  { keywords:['apa itu haji','haji'],
+    answer:"**Haji** adalah rukun Islam kelima: berkunjung ke Baitullah di Mekah pada bulan Dzulhijjah dengan syarat tertentu. Wajib bagi yang mampu. 🕋" },
+  { keywords:['apa itu umrah','umrah'],
+    answer:"**Umrah** adalah kunjungan ke Baitullah yang bisa dilakukan kapan saja. Bedanya dengan haji: umrah tidak ada wukuf di Arafah. 🕋" },
+  { keywords:['apa itu puasa','puasa'],
+    answer:"**Puasa** adalah menahan diri dari makan, minum, dan hal yang membatalkan dari fajar hingga maghrib. Wajib di bulan Ramadan. 🌙" },
+  { keywords:['apa itu sholat','sholat','salat'],
+    answer:"**Sholat** adalah ibadah wajib umat Muslim 5 kali sehari: Subuh, Dzuhur, Ashar, Maghrib, Isya. 🕌" },
+  { keywords:['apa itu sedekah subuh','sedekah subuh'],
+    answer:"**Sedekah subuh** adalah sedekah yang dilakukan setelah sholat Subuh. Dipercaya membawa keberkahan dan dibawa malaikat. 🤲" },
+  { keywords:['apa itu doa','doa'],
+    answer:"**Doa** adalah permohonan kepada Allah. Doa adalah inti ibadah dan kekuatan orang beriman. 🤲" },
+  { keywords:['apa itu tawakal','tawakal'],
+    answer:"**Tawakal** adalah berserah diri kepada Allah setelah berusaha maksimal. Usaha dulu, baru tawakal. 🤲" },
+  { keywords:['apa itu ikhlas','ikhlas'],
+    answer:"**Ikhlas** adalah melakukan sesuatu murni karena Allah, tanpa mengharap pujian manusia. 🤲" },
+  { keywords:['apa itu sabar','sabar'],
+    answer:"**Sabar** adalah menahan diri dari keluh kesah saat menghadapi ujian. Sabar adalah kunci kesuksesan. 🤲" },
+  { keywords:['apa itu syukur','syukur'],
+    answer:"**Syukur** adalah berterima kasih atas nikmat Allah. Syukur membuka pintu nikmat yang lebih banyak. 🤲" },
+  { keywords:['apa itu tawadhu','tawadhu'],
+    answer:"**Tawadhu** adalah rendah hati, tidak sombong. Tawadhu adalah akhlak mulia. 🤲" },
+  { keywords:['apa itu husnuzan','husnuzan'],
+    answer:"**Husnuzan** adalah berprasangka baik kepada Allah dan manusia. 🤲" },
+  { keywords:['apa itu istiqomah','istiqomah'],
+    answer:"**Istiqomah** adalah konsisten dalam kebaikan. Istiqomah adalah kunci keberhasilan. 🤲" },
+  { keywords:['apa itu taqwa','taqwa'],
+    answer:"**Taqwa** adalah menjalankan perintah Allah dan menjauhi larangan-Nya. Taqwa adalah sebaik-baik bekal. 🤲" },
+  { keywords:['apa itu akhlak','akhlak'],
+    answer:"**Akhlak** adalah perilaku dan budi pekerti. Akhlak mulia adalah cerminan iman. 🤲" },
+  { keywords:['apa itu adab','adab'],
+    answer:"**Adab** adalah tatakrama dan sopan santun. Adab lebih tinggi dari ilmu. 🤲" },
+  { keywords:['apa itu ilmu','ilmu'],
+    answer:"**Ilmu** adalah pengetahuan. Menuntut ilmu wajib bagi setiap Muslim. Ilmu adalah cahaya. 📚" },
+  { keywords:['apa itu amal','amal'],
+    answer:"**Amal** adalah perbuatan. Amal saleh adalah perbuatan baik yang diridhai Allah. 🤲" },
+  { keywords:['apa itu dosa','dosa'],
+    answer:"**Dosa** adalah pelanggaran terhadap perintah Allah. Setiap dosa bisa dihapus dengan taubat. 🤲" },
+  { keywords:['apa itu taubat','taubat'],
+    answer:"**Taubat** adalah kembali kepada Allah setelah melakukan dosa. Taubat yang benar: menyesal, berhenti, dan tidak mengulangi. 🤲" },
+  { keywords:['apa itu surga','surga'],
+    answer:"**Surga** adalah tempat kebahagiaan abadi bagi orang beriman dan beramal saleh. 🕌" },
+  { keywords:['apa itu neraka','neraka'],
+    answer:"**Neraka** adalah tempat siksa bagi orang kafir dan pelaku dosa. 🕌" },
+  { keywords:['apa itu qada','qada'],
+    answer:"**Qada** adalah ketetapan Allah sejak zaman azali. 🤲" },
+  { keywords:['apa itu qadar','qadar'],
+    answer:"**Qadar** adalah ketentuan Allah yang terjadi pada makhluk. 🤲" },
+  { keywords:['apa itu takdir','takdir'],
+    answer:"**Takdir** adalah ketentuan Allah. Ada takdir mubram (tidak bisa diubah) dan takdir muallaq (bisa diubah dengan usaha dan doa). 🤲" },
+  { keywords:['apa itu rezeki','rezeki'],
+    answer:"**Rezeki** adalah karunia Allah. Rezeki tidak hanya uang, tapi juga kesehatan, keluarga, dan ketenangan. 🤲" },
+  { keywords:['apa itu nikmat','nikmat'],
+    answer:"**Nikmat** adalah karunia Allah. Nikmat terbesar: iman, kesehatan, dan keluarga. 🤲" },
+  { keywords:['apa itu ujian','ujian'],
+    answer:"**Ujian** adalah cobaan dari Allah untuk menguji keimanan. Ujian adalah tanda cinta Allah. 🤲" },
+  { keywords:['apa itu musibah','musibah'],
+    answer:"**Musibah** adalah bencana atau cobaan. Musibah bisa menjadi penghapus dosa dan pengangkat derajat. 🤲" },
+  { keywords:['apa itu hikmah','hikmah'],
+    answer:"**Hikmah** adalah kebijaksanaan. Hikmah adalah buah dari ilmu dan pengalaman. 🤲" },
+  { keywords:['apa itu tafakur','tafakur'],
+    answer:"**Tafakur** adalah merenung tentang ciptaan Allah. Tafakur menambah keimanan. 🤲" },
+  { keywords:['apa itu tazkiyah','tazkiyah'],
+    answer:"**Tazkiyah** adalah penyucian jiwa. Tazkiyah dilakukan dengan ibadah, zikir, dan amal saleh. 🤲" },
+  { keywords:['apa itu tasawuf','tasawuf'],
+    answer:"**Tasawuf** adalah ilmu untuk mendekatkan diri kepada Allah. Tasawuf mengajarkan zuhud, sabar, dan syukur. 🤲" },
+  { keywords:['apa itu zuhud','zuhud'],
+    answer:"**Zuhud** adalah tidak terikat pada dunia. Zuhud bukan berarti miskin, tapi hati tidak diperbudak harta. 🤲" },
+  { keywords:['apa itu qanaah','qanaah'],
+    answer:"**Qanaah** adalah merasa cukup. Qanaah adalah kunci kebahagiaan. 🤲" },
+  { keywords:['apa itu wara','wara'],
+    answer:"**Wara** adalah menjauhi hal yang syubhat (tidak jelas halal-haramnya). 🤲" },
+  { keywords:['apa itu khauf','khauf'],
+    answer:"**Khauf** adalah takut kepada Allah. Khauf mendorong kita menjauhi dosa. 🤲" },
+  { keywords:['apa itu raja','raja'],
+    answer:"**Raja** adalah harapan kepada Allah. Raja mendorong kita berdoa dan berusaha. 🤲" },
+  { keywords:['apa itu mahabbah','mahabbah'],
+    answer:"**Mahabbah** adalah cinta kepada Allah. Mahabbah adalah puncak ibadah. 🤲" },
+  { keywords:['apa itu muraqabah','muraqabah'],
+    answer:"**Muraqabah** adalah merasa diawasi Allah. Muraqabah menumbuhkan kehati-hatian. 🤲" },
+  { keywords:['apa itu muhasabah','muhasabah'],
+    answer:"**Muhasabah** adalah evaluasi diri. Muhasabah adalah kunci perbaikan. 🤲" },
+  { keywords:['apa itu mujahadah','mujahadah'],
+    answer:"**Mujahadah** adalah bersungguh-sungguh melawan hawa nafsu. 🤲" },
+  { keywords:['apa itu riyadhah','riyadhah'],
+    answer:"**Riyadhah** adalah latihan spiritual untuk mendekatkan diri kepada Allah. 🤲" },
+  { keywords:['apa itu khalwat','khalwat'],
+    answer:"**Khalwat** adalah menyendiri untuk beribadah dan merenung. 🤲" },
+  { keywords:['apa itu uzlah','uzlah'],
+    answer:"**Uzlah** adalah menjauh dari keramaian untuk fokus beribadah. 🤲" },
+  { keywords:['apa itu sabar','sabar dalam islam'],
+    answer:"**Sabar** dalam Islam adalah menahan diri dari keluh kesah. Sabar ada 3: sabar dalam ketaatan, sabar menjauhi maksiat, sabar menghadapi musibah. 🤲" },
+  { keywords:['apa itu syukur','syukur dalam islam'],
+    answer:"**Syukur** adalah mengakui nikmat Allah dan menggunakannya untuk kebaikan. Syukur dengan hati, lisan, dan perbuatan. 🤲" },
+  { keywords:['apa itu ikhlas','ikhlas dalam islam'],
+    answer:"**Ikhlas** adalah memurnikan niat hanya untuk Allah. Ikhlas adalah syarat diterimanya amal. 🤲" },
+  { keywords:['apa itu tawakal','tawakal dalam islam'],
+    answer:"**Tawakal** adalah berserah diri kepada Allah setelah berusaha. Tawakal bukan berarti pasrah tanpa usaha. 🤲" },
+  { keywords:['apa itu doa','doa dalam islam'],
+    answer:"**Doa** adalah permohonan kepada Allah. Doa adalah senjata orang beriman. 🤲" },
+  { keywords:['apa itu zikir','zikir'],
+    answer:"**Zikir** adalah mengingat Allah. Zikir menenangkan hati. 🤲" },
+  { keywords:['apa itu istighfar','istighfar'],
+    answer:"**Istighfar** adalah memohon ampun kepada Allah. Istighfar membuka pintu rezeki. 🤲" },
+  { keywords:['apa itu sholawat','sholawat'],
+    answer:"**Sholawat** adalah doa untuk Nabi Muhammad SAW. Sholawat membawa keberkahan. 🤲" },
+  { keywords:['apa itu tahajud','tahajud'],
+    answer:"**Tahajud** adalah sholat malam setelah tidur. Tahajud adalah sholat yang paling utama setelah sholat wajib. 🌙" },
+  { keywords:['apa itu dhuha','dhuha'],
+    answer:"**Dhuha** adalah sholat sunnah di pagi hari (setelah matahari naik). Dhuha membuka pintu rezeki. ☀️" },
+  { keywords:['apa itu rawatib','rawatib'],
+    answer:"**Rawatib** adalah sholat sunnah yang mengiringi sholat wajib. Rawatib menyempurnakan sholat wajib. 🕌" },
+  { keywords:['apa itu witir','witir'],
+    answer:"**Witir** adalah sholat sunnah ganjil di malam hari. Witir adalah penutup sholat malam. 🌙" },
+  { keywords:['apa itu tarawih','tarawih'],
+    answer:"**Tarawih** adalah sholat sunnah di bulan Ramadan setelah Isya. Tarawih hanya ada di bulan Ramadan. 🌙" },
+  { keywords:['apa itu puasa sunnah','puasa sunnah'],
+    answer:"**Puasa sunnah** adalah puasa yang dianjurkan: Senin-Kamis, Arafah, Asyura, dan lainnya. 🌙" },
+  { keywords:['apa itu zakat','zakat dalam islam'],
+    answer:"**Zakat** adalah harta yang wajib dikeluarkan. Zakat menyucikan harta dan jiwa. 🤲" },
+  { keywords:['apa itu haji','haji dalam islam'],
+    answer:"**Haji** adalah rukun Islam kelima. Haji wajib bagi yang mampu. 🕋" },
+  { keywords:['apa itu umrah','umrah dalam islam'],
+    answer:"**Umrah** adalah kunjungan ke Baitullah. Umrah bisa dilakukan kapan saja. 🕋" },
+  { keywords:['apa itu kurban','kurban'],
+    answer:"**Kurban** adalah menyembelih hewan pada Idul Adha. Kurban adalah ibadah yang sangat dianjurkan. 🐑" },
+  { keywords:['apa itu aqiqah','aqiqah'],
+    answer:"**Aqiqah** adalah penyembelihan hewan sebagai syukur atas kelahiran anak. 🐑" },
+  { keywords:['apa itu nikah','nikah'],
+    answer:"**Nikah** adalah akad pernikahan. Nikah adalah ibadah dan sunnah Nabi. 💍" },
+  { keywords:['apa itu talak','talak'],
+    answer:"**Talak** adalah perceraian dalam Islam. Talak adalah hal yang halal tapi dibenci Allah. 💔" },
+  { keywords:['apa itu warisan','warisan'],
+    answer:"**Warisan** adalah harta yang ditinggalkan pewaris. Dalam Islam, pembagian warisan diatur dalam ilmu faraid. 📜" },
+  { keywords:['apa itu wasiat','wasiat'],
+    answer:"**Wasiat** adalah pesan seseorang sebelum meninggal. Wasiat maksimal 1/3 dari harta. 📜" },
+  { keywords:['apa itu hibah','hibah'],
+    answer:"**Hibah** adalah pemberian harta kepada orang lain tanpa imbalan. Hibah adalah bentuk kebaikan. 🎁" },
+  { keywords:['apa itu sedekah','sedekah dalam islam'],
+    answer:"**Sedekah** adalah pemberian sukarela. Sedekah tidak mengurangi harta, justru menambah keberkahan. 🤲" },
+  { keywords:['apa itu infak','infak dalam islam'],
+    answer:"**Infak** adalah membelanjakan harta untuk kebaikan. Infak lebih luas dari zakat. 🤲" },
+  { keywords:['apa itu wakaf','wakaf dalam islam'],
+    answer:"**Wakaf** adalah menahan harta untuk kepentingan umum. Wakaf adalah amal jariyah. 🤲" },
+  { keywords:['apa itu amal jariyah','amal jariyah'],
+    answer:"**Amal jariyah** adalah amal yang pahalanya terus mengalir meski sudah meninggal. Contoh: wakaf, ilmu yang bermanfaat, anak saleh. 🤲" },
+  { keywords:['apa itu dosa jariyah','dosa jariyah'],
+    answer:"**Dosa jariyah** adalah dosa yang terus mengalir meski sudah meninggal. Contoh: menyesatkan orang lain. 🤲" },
+  { keywords:['apa itu khusnul khotimah','khusnul khotimah'],
+    answer:"**Khusnul khotimah** adalah akhir hidup yang baik (meninggal dalam keadaan beriman). 🤲" },
+  { keywords:['apa itu suul khotimah','suul khotimah'],
+    answer:"**Suul khotimah** adalah akhir hidup yang buruk (meninggal dalam keadaan tidak beriman). 🤲" },
+  { keywords:['apa itu alam barzah','alam barzah'],
+    answer:"**Alam barzah** adalah alam antara dunia dan akhirat. 🤲" },
+  { keywords:['apa itu yaumul hisab','yaumul hisab'],
+    answer:"**Yaumul hisab** adalah hari perhitungan amal. 🤲" },
+  { keywords:['apa itu yaumul mizan','yaumul mizan'],
+    answer:"**Yaumul mizan** adalah hari penimbangan amal. 🤲" },
+  { keywords:['apa itu yaumul jaza','yaumul jaza'],
+    answer:"**Yaumul jaza** adalah hari pembalasan. 🤲" },
+  { keywords:['apa itu sirat','sirat'],
+    answer:"**Sirat** adalah jembatan di atas neraka. 🤲" },
+  { keywords:['apa itu mahsyar','mahsyar'],
+    answer:"**Mahsyar** adalah tempat berkumpulnya manusia di akhirat. 🤲" },
+  { keywords:['apa itu surga','surga dalam islam'],
+    answer:"**Surga** adalah tempat kebahagiaan abadi. Surga adalah balasan bagi orang beriman. 🕌" },
+  { keywords:['apa itu neraka','neraka dalam islam'],
+    answer:"**Neraka** adalah tempat siksa. Neraka adalah balasan bagi orang kafir dan pelaku dosa. 🕌" },
+  { keywords:['apa itu malaikat','malaikat'],
+    answer:"**Malaikat** adalah makhluk Allah dari cahaya. Malaikat tidak makan, tidur, dan selalu taat. 🕌" },
+  { keywords:['apa itu jin','jin'],
+    answer:"**Jin** adalah makhluk Allah dari api. Jin ada yang muslim dan kafir. 🕌" },
+  { keywords:['apa itu setan','setan'],
+    answer:"**Setan** adalah jin yang membangkang. Setan selalu mengajak manusia berbuat buruk. 🕌" },
+  { keywords:['apa itu iblis','iblis'],
+    answer:"**Iblis** adalah jin yang sombong dan menolak perintah Allah. 🕌" },
+  { keywords:['apa itu nabi','nabi'],
+    answer:"**Nabi** adalah manusia pilihan Allah yang menerima wahyu. Jumlah nabi 25 yang wajib diketahui. 🕌" },
+  { keywords:['apa itu rasul','rasul'],
+    answer:"**Rasul** adalah nabi yang menerima wahyu untuk disampaikan kepada umat. 🕌" },
+  { keywords:['apa itu kitab','kitab'],
+    answer:"**Kitab** adalah wahyu Allah. Kitab-kitab Allah: Taurat, Zabur, Injil, Al-Quran. 🕌" },
+  { keywords:['apa itu al-quran','al-quran','quran'],
+    answer:"**Al-Quran** adalah kitab suci umat Islam. Al-Quran adalah wahyu Allah kepada Nabi Muhammad SAW. 🕌" },
+  { keywords:['apa itu hadis','hadis','hadits'],
+    answer:"**Hadis** adalah perkataan, perbuatan, dan ketetapan Nabi Muhammad SAW. Hadis adalah sumber hukum Islam kedua setelah Al-Quran. 🕌" },
+  { keywords:['apa itu sunnah','sunnah'],
+    answer:"**Sunnah** adalah perkataan, perbuatan, dan ketetapan Nabi. Sunnah adalah teladan bagi umat Islam. 🕌" },
+  { keywords:['apa itu ijma','ijma'],
+    answer:"**Ijma** adalah kesepakatan ulama. Ijma adalah sumber hukum Islam ketiga. 🕌" },
+  { keywords:['apa itu qiyas','qiyas'],
+    answer:"**Qiyas** adalah analogi. Qiyas adalah sumber hukum Islam keempat. 🕌" },
+  { keywords:['apa itu fiqih','fiqih'],
+    answer:"**Fiqih** adalah ilmu tentang hukum Islam. Fiqih membahas ibadah dan muamalah. 🕌" },
+  { keywords:['apa itu tauhid','tauhid'],
+    answer:"**Tauhid** adalah mengesakan Allah. Tauhid adalah inti ajaran Islam. 🕌" },
+  { keywords:['apa itu syirik','syirik'],
+    answer:"**Syirik** adalah menyekutukan Allah. Syirik adalah dosa terbesar. 🕌" },
+  { keywords:['apa itu kufur','kufur'],
+    answer:"**Kufur** adalah menolak kebenaran Allah. 🕌" },
+  { keywords:['apa itu nifak','nifak'],
+    answer:"**Nifak** adalah kemunafikan. Nifak adalah sifat orang munafik. 🕌" },
+  { keywords:['apa itu fasik','fasik'],
+    answer:"**Fasik** adalah keluar dari ketaatan. 🕌" },
+  { keywords:['apa itu zalim','zalim'],
+    answer:"**Zalim** adalah berbuat aniaya. Zalim adalah dosa besar. 🕌" },
+  { keywords:['apa itu ghibah','ghibah'],
+    answer:"**Ghibah** adalah membicarakan keburukan orang lain. Ghibah adalah dosa besar. 🕌" },
+  { keywords:['apa itu namimah','namimah'],
+    answer:"**Namimah** adalah mengadu domba. Namimah adalah dosa besar. 🕌" },
+  { keywords:['apa itu hasad','hasad'],
+    answer:"**Hasad** adalah dengki. Hasad adalah dosa hati. 🕌" },
+  { keywords:['apa itu sombong','sombong','takabur'],
+    answer:"**Sombong** adalah merasa lebih dari orang lain. Sombong adalah dosa hati. 🕌" },
+  { keywords:['apa itu riya','riya'],
+    answer:"**Riya** adalah beramal untuk dipuji manusia. Riya adalah syirik kecil. 🕌" },
+  { keywords:['apa itu ujub','ujub'],
+    answer:"**Ujub** adalah bangga diri. Ujub adalah dosa hati. 🕌" },
+  { keywords:['apa itu tamak','tamak'],
+    answer:"**Tamak** adalah serakah. Tamak adalah dosa hati. 🕌" },
+  { keywords:['apa itu bakhil','bakhil','pelit'],
+    answer:"**Bakhil** adalah pelit. Bakhil adalah dosa hati. 🕌" },
+  { keywords:['apa itu boros','boros','israf'],
+    answer:"**Boros** adalah menghambur-hamburkan harta. Boros adalah dosa. 🕌" },
+  { keywords:['apa itu tabzir','tabzir'],
+    answer:"**Tabzir** adalah membelanjakan harta untuk hal yang tidak bermanfaat. 🕌" },
+  { keywords:['apa itu foya-foya','foya-foya'],
+    answer:"**Foya-foya** adalah hidup mewah berlebihan. Foya-foya adalah dosa. 🕌" },
+  { keywords:['apa itu sederhana','sederhana','qanaah'],
+    answer:"**Sederhana** adalah hidup tidak berlebihan. Sederhana adalah kunci kebahagiaan. 🕌" },
+  { keywords:['apa itu hemat','hemat'],
+    answer:"**Hemat** adalah menggunakan harta secara bijak. Hemat bukan berarti pelit. 🕌" },
+  { keywords:['apa itu investasi','investasi dalam islam'],
+    answer:"**Investasi** dalam Islam adalah mengembangkan harta dengan cara halal. Investasi syariah: saham syariah, sukuk, emas, properti. 🕌" },
+  { keywords:['apa itu bisnis','bisnis dalam islam'],
+    answer:"**Bisnis** dalam Islam adalah usaha yang halal dan berkah. Prinsip: jujur, adil, dan bermanfaat. 🕌" },
+  { keywords:['apa itu jual beli','jual beli'],
+    answer:"**Jual beli** adalah tukar-menukar harta. Dalam Islam, jual beli harus halal dan jelas. 🕌" },
+  { keywords:['apa itu sewa','sewa','ijarah'],
+    answer:"**Sewa** adalah mengambil manfaat barang dengan membayar. Dalam Islam, sewa disebut ijarah. 🕌" },
+  { keywords:['apa itu bagi hasil','bagi hasil','mudharabah'],
+    answer:"**Bagi hasil** adalah kerja sama di mana satu pihak memberi modal, pihak lain mengelola, keuntungan dibagi sesuai kesepakatan. 🕌" },
+  { keywords:['apa itu kerja sama','kerja sama','syirkah'],
+    answer:"**Kerja sama** dalam Islam disebut syirkah. Syirkah adalah usaha bersama dengan modal dan keuntungan dibagi. 🕌" },
+  { keywords:['apa itu utang','utang dalam islam'],
+    answer:"**Utang** dalam Islam adalah pinjaman yang wajib dibayar. Utang adalah tanggung jawab. 🕌" },
+  { keywords:['apa itu gadai','gadai','rahn'],
+    answer:"**Gadai** dalam Islam disebut rahn. Gadai adalah menjaminkan barang untuk utang. 🕌" },
+  { keywords:['apa itu asuransi','asuransi dalam islam'],
+    answer:"**Asuransi** dalam Islam disebut takaful. Takaful berbasis tolong-menolong. 🕌" },
+  { keywords:['apa itu bank','bank dalam islam'],
+    answer:"**Bank** dalam Islam adalah bank syariah. Bank syariah tidak menggunakan bunga. 🕌" },
+  { keywords:['apa itu koperasi','koperasi dalam islam'],
+    answer:"**Koperasi** dalam Islam bisa berbasis syariah. Koperasi syariah menggunakan prinsip bagi hasil. 🕌" },
+  { keywords:['apa itu pasar modal','pasar modal'],
+    answer:"**Pasar modal** adalah tempat bertemunya investor dan perusahaan. Di Indonesia: BEI (Bursa Efek Indonesia). 📈" },
+  { keywords:['apa itu ipo','ipo'],
+    answer:"**IPO** adalah penawaran saham perdana ke publik. IPO adalah cara perusahaan mendapat modal dari publik. 📈" },
+  { keywords:['apa itu dividen','dividen'],
+    answer:"**Dividen** adalah bagian keuntungan perusahaan yang dibagikan kepada pemegang saham. 📈" },
+  { keywords:['apa itu capital gain','capital gain'],
+    answer:"**Capital gain** adalah keuntungan dari selisih harga beli dan jual saham. 📈" },
+  { keywords:['apa itu capital loss','capital loss'],
+    answer:"**Capital loss** adalah kerugian dari selisih harga beli dan jual saham. 📈" },
+  { keywords:['apa itu portofolio','portofolio'],
+    answer:"**Portofolio** adalah kumpulan investasi. Diversifikasi portofolio mengurangi risiko. 📈" },
+  { keywords:['apa itu risiko','risiko'],
+    answer:"**Risiko** adalah kemungkinan kerugian. Dalam investasi, semakin tinggi risiko, semakin tinggi potensi keuntungan. 📈" },
+  { keywords:['apa itu profil risiko','profil risiko'],
+    answer:"**Profil risiko** adalah toleransi seseorang terhadap risiko. Ada konservatif, moderat, dan agresif. 📈" },
+  { keywords:['apa itu diversifikasi','diversifikasi'],
+    answer:"**Diversifikasi** adalah menyebar investasi ke berbagai aset. Diversifikasi mengurangi risiko. 📈" },
+  { keywords:['apa itu likuiditas','likuiditas'],
+    answer:"**Likuiditas** adalah kemampuan aset dicairkan menjadi uang. Tabungan likuid, properti tidak. 📈" },
+  { keywords:['apa itu return','return'],
+    answer:"**Return** adalah imbal hasil investasi. Return bisa positif (untung) atau negatif (rugi). 📈" },
+  { keywords:['apa itu bunga','bunga'],
+    answer:"**Bunga** adalah imbalan atas pinjaman. Bunga bisa menjadi teman (tabungan) atau musuh (utang). 📈" },
+  { keywords:['apa itu inflasi','inflasi dalam islam'],
+    answer:"**Inflasi** adalah kenaikan harga. Inflasi mengurangi daya beli. Investasi melawan inflasi. 📈" },
+  { keywords:['apa itu deflasi','deflasi'],
+    answer:"**Deflasi** adalah penurunan harga secara umum. Deflasi bisa menandakan ekonomi lesu. 📉" },
+  { keywords:['apa itu stagflasi','stagflasi'],
+    answer:"**Stagflasi** adalah inflasi tinggi disertai pertumbuhan ekonomi rendah. 📉" },
+  { keywords:['apa itu resesi','resesi dalam islam'],
+    answer:"**Resesi** adalah penurunan ekonomi. Resesi adalah ujian. Sabar dan berusaha. 📉" },
+  { keywords:['apa itu depresi','depresi ekonomi'],
+    answer:"**Depresi ekonomi** adalah resesi berat yang berkepanjangan. 📉" },
+  { keywords:['apa itu apbn','apbn dalam islam'],
+    answer:"**APBN** adalah anggaran negara. APBN dikelola dengan amanah. 🇮🇩" },
+  { keywords:['apa itu pajak','pajak dalam islam'],
+    answer:"**Pajak** adalah iuran wajib. Pajak adalah kewajiban warga negara. 🇮🇩" },
+  { keywords:['apa itu zakat','zakat dalam islam'],
+    answer:"**Zakat** adalah harta yang wajib dikeluarkan. Zakat adalah rukun Islam. 🤲" },
+  { keywords:['apa itu bumn','bumn dalam islam'],
+    answer:"**BUMN** adalah perusahaan negara. BUMN dikelola untuk kesejahteraan rakyat. 🇮🇩" },
+  { keywords:['apa itu koperasi','koperasi dalam islam'],
+    answer:"**Koperasi** adalah badan usaha berasas kekeluargaan. Koperasi sesuai dengan semangat gotong royong. 🤝" },
+  { keywords:['apa itu umkm','umkm dalam islam'],
+    answer:"**UMKM** adalah usaha mikro, kecil, menengah. UMKM adalah tulang punggung ekonomi. 🇮🇩" }
+];
+
+/* ============================================================
+   QUICK REPLIES
+============================================================ */
+const QUICK_REPLIES = {
+  umum: ['Apa itu AI?', 'Cara belajar efektif', 'Tips hidup sehat', 'Cara mengatasi stres', 'Apa itu inflasi?'],
+  keuangan: ['Cara menabung', 'Cara investasi pemula', 'Cara bebas utang', 'Apa itu dana darurat?', 'Analisis keuangan'],
+  motivasi: ['Beri motivasi', 'Kata bijak hari ini', 'Motivasi kerja', 'Motivasi belajar', 'Motivasi hidup']
+};
+
+/* ============================================================
+   MODAL AUTH + INGAT SAYA
+============================================================ */
+function openModal(mode) {
+  document.getElementById('modalOverlay').classList.add('active');
+  switchTab(mode);
+  const savedEmail = localStorage.getItem('keuanganku_remember_email');
+  if (savedEmail) {
+    document.getElementById('authEmail').value = savedEmail;
+    document.getElementById('rememberMe').checked = true;
+  }
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+}
+function switchTab(mode) {
+  authMode = mode;
+  const isReg = mode === 'register';
+  document.getElementById('tabRegister').classList.toggle('active', isReg);
+  document.getElementById('tabLogin').classList.toggle('active', !isReg);
+  document.getElementById('modalTitle').textContent = isReg ? 'Buat Akun' : 'Masuk';
+  document.getElementById('modalSub').textContent = isReg ? 'Mulai catat keuanganmu hari ini.' : 'Selamat datang kembali!';
+  document.getElementById('authSubmit').textContent = isReg ? 'Daftar Sekarang' : 'Masuk';
+  document.getElementById('authName').style.display = isReg ? 'block' : 'none';
+}
+function handleAuth() {
+  const name = document.getElementById('authName').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPassword').value;
+  const remember = document.getElementById('rememberMe').checked;
+
+  if (!email || !pass) return alert('Email dan password wajib diisi!');
+
+  if (authMode === 'register') {
+    if (!name) return alert('Nama wajib diisi!');
+    if (users[email]) return alert('Email sudah terdaftar!');
+    users[email] = { name, pass };
+    localStorage.setItem('keuanganku_users', JSON.stringify(users));
+    if (remember) {
+      localStorage.setItem('keuanganku_remember_email', email);
+      localStorage.setItem('keuanganku_logged_in', '1');
+    } else {
+      localStorage.removeItem('keuanganku_remember_email');
+    }
+    loginUser(email);
+  } else {
+    if (!users[email] || users[email].pass !== pass) return alert('Email atau password salah!');
+    if (remember) {
+      localStorage.setItem('keuanganku_remember_email', email);
+      localStorage.setItem('keuanganku_logged_in', '1');
+    } else {
+      localStorage.removeItem('keuanganku_remember_email');
+    }
+    loginUser(email);
+  }
+}
+function loginUser(email) {
+  currentUser = email;
+  localStorage.setItem('keuanganku_current', email);
+  transactions = JSON.parse(localStorage.getItem('keuanganku_tx_' + email) || '[]');
+  debts = JSON.parse(localStorage.getItem('keuanganku_debt_' + email) || '[]');
+  installments = JSON.parse(localStorage.getItem('keuanganku_inst_' + email) || '[]');
+  savings = JSON.parse(localStorage.getItem('keuanganku_sav_' + email) || '[]');
+  chatHistory = JSON.parse(localStorage.getItem('keuanganku_chat_' + email) || '[]');
+  closeModal();
+  renderApp();
+}
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('keuanganku_current');
+  localStorage.removeItem('keuanganku_logged_in');
+  renderApp();
+}
+
+/* ============================================================
+   TRANSAKSI
+============================================================ */
+function addTransaction() {
+  const desc = document.getElementById('descInput').value.trim();
+  const amount = parseFloat(document.getElementById('amountInput').value);
+  const type = document.getElementById('typeInput').value;
+  if (!desc) return alert('Keterangan wajib diisi!');
+  if (!amount || amount <= 0) return alert('Jumlah harus lebih dari 0!');
+  transactions.unshift({ id: Date.now(), desc, amount, type, date: new Date().toLocaleString('id-ID') });
+  saveTransactions();
+  document.getElementById('descInput').value = '';
+  document.getElementById('amountInput').value = '';
+  renderApp();
+}
+function deleteTransaction(id) {
+  if (!confirm('Hapus transaksi ini?')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  saveTransactions();
+  renderApp();
+}
+function saveTransactions() {
+  if (currentUser) localStorage.setItem('keuanganku_tx_' + currentUser, JSON.stringify(transactions));
+}
+
+/* ============================================================
+   TUNGGAKAN
+============================================================ */
+function addDebt() {
+  const name = document.getElementById('debtName').value.trim();
+  const amount = parseFloat(document.getElementById('debtAmount').value);
+  const date = document.getElementById('debtDate').value;
+  if (!name) return alert('Nama tunggakan wajib diisi!');
+  if (!amount || amount <= 0) return alert('Jumlah harus lebih dari 0!');
+  debts.unshift({ id: Date.now(), name, amount, date: date || '-', paid: false });
+  saveDebts();
+  document.getElementById('debtName').value = '';
+  document.getElementById('debtAmount').value = '';
+  document.getElementById('debtDate').value = '';
+  renderApp();
+}
+function markDebtPaid(id) {
+  const debt = debts.find(d => d.id === id);
+  if (!debt) return;
+  debt.paid = !debt.paid;
+  saveDebts();
+  renderApp();
+}
+function deleteDebt(id) {
+  if (!confirm('Hapus tunggakan ini?')) return;
+  debts = debts.filter(d => d.id !== id);
+  saveDebts();
+  renderApp();
+}
+function saveDebts() {
+  if (currentUser) localStorage.setItem('keuanganku_debt_' + currentUser, JSON.stringify(debts));
+}
+
+/* ============================================================
+   CICILAN
+============================================================ */
+function addInstallment() {
+  const name = document.getElementById('instName').value.trim();
+  const total = parseFloat(document.getElementById('instTotal').value);
+  const monthly = parseFloat(document.getElementById('instMonthly').value);
+  if (!name) return alert('Nama cicilan wajib diisi!');
+  if (!total || total <= 0) return alert('Total harus lebih dari 0!');
+  if (!monthly || monthly <= 0) return alert('Cicilan/bulan harus lebih dari 0!');
+  installments.unshift({ id: Date.now(), name, total, monthly, paid: 0 });
+  saveInstallments();
+  document.getElementById('instName').value = '';
+  document.getElementById('instTotal').value = '';
+  document.getElementById('instMonthly').value = '';
+  renderApp();
+}
+function payInstallment(id) {
+  const inst = installments.find(i => i.id === id);
+  if (!inst) return;
+  if (inst.paid + inst.monthly > inst.total) inst.paid = inst.total;
+  else inst.paid += inst.monthly;
+  saveInstallments();
+  renderApp();
+}
+function deleteInstallment(id) {
+  if (!confirm('Hapus cicilan ini?')) return;
+  installments = installments.filter(i => i.id !== id);
+  saveInstallments();
+  renderApp();
+}
+function saveInstallments() {
+  if (currentUser) localStorage.setItem('keuanganku_inst_' + currentUser, JSON.stringify(installments));
+}
+
+/* ============================================================
+   TABUNGAN
+============================================================ */
+function addSaving() {
+  const name = document.getElementById('savingName').value.trim();
+  const target = parseFloat(document.getElementById('savingTarget').value);
+  const current = parseFloat(document.getElementById('savingCurrent').value) || 0;
+  if (!name) return alert('Nama target wajib diisi!');
+  if (!target || target <= 0) return alert('Target harus lebih dari 0!');
+  savings.unshift({ id: Date.now(), name, target, current });
+  saveSavings();
+  document.getElementById('savingName').value = '';
+  document.getElementById('savingTarget').value = '';
+  document.getElementById('savingCurrent').value = '';
+  renderApp();
+}
+function addToSaving(id) {
+  const s = savings.find(x => x.id === id);
+  if (!s) return;
+  const add = prompt('Tambah tabungan (Rp):', '100000');
+  if (!add) return;
+  const val = parseFloat(add);
+  if (!val || val <= 0) return alert('Jumlah tidak valid!');
+  s.current += val;
+  saveSavings();
+  renderApp();
+}
+function deleteSaving(id) {
+  if (!confirm('Hapus target tabungan ini?')) return;
+  savings = savings.filter(s => s.id !== id);
+  saveSavings();
+  renderApp();
+}
+function saveSavings() {
+  if (currentUser) localStorage.setItem('keuanganku_sav_' + currentUser, JSON.stringify(savings));
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function formatRupiah(n) { return 'Rp ' + n.toLocaleString('id-ID'); }
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function renderApp() {
+  const isLoggedIn = !!currentUser;
+  document.getElementById('hero').style.display = isLoggedIn ? 'none' : 'block';
+  document.getElementById('dashboard').classList.toggle('active', isLoggedIn);
+  document.getElementById('authButtons').style.display = isLoggedIn ? 'none' : 'block';
+  document.getElementById('userInfo').style.display = isLoggedIn ? 'flex' : 'none';
+  if (isLoggedIn) {
+    document.getElementById('userName').textContent = '👤 ' + (users[currentUser]?.name || 'User');
+    renderDashboard();
+    renderMotivasi();
+    renderQuickReplies();
+    renderChat();
+  }
+}
+
+function renderDashboard() {
+  let income = 0, expense = 0;
+  transactions.forEach(t => {
+    if (t.type === 'income') income += t.amount;
+    else expense += t.amount;
+  });
+  document.getElementById('totalIncome').textContent = formatRupiah(income);
+  document.getElementById('totalExpense').textContent = formatRupiah(expense);
+  document.getElementById('netBalance').textContent = formatRupiah(income - expense);
+
+  const totalDebt = debts.filter(d => !d.paid).reduce((sum, d) => sum + d.amount, 0);
+  document.getElementById('totalDebt').textContent = formatRupiah(totalDebt);
+
+  const totalSaving = savings.reduce((sum, s) => sum + s.current, 0);
+  document.getElementById('totalSaving').textContent = formatRupiah(totalSaving);
+
+  const list = document.getElementById('historyList');
+  if (transactions.length === 0) {
+    list.innerHTML = '<div class="empty-state">Belum ada transaksi. Tambahkan yang pertama! 🚀</div>';
+  } else {
+    list.innerHTML = transactions.map(t => `
+      <div class="history-item ${t.type}">
+        <div class="history-info">
+          <div class="history-desc">${escapeHtml(t.desc)}</div>
+          <div class="history-date">${t.date}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="history-amount ${t.type}">
+            ${t.type === 'income' ? '+' : '-'} ${formatRupiah(t.amount)}
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteTransaction(${t.id})">Hapus</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const debtList = document.getElementById('debtList');
+  if (debts.length === 0) {
+    debtList.innerHTML = '<div class="empty-state">Belum ada tunggakan. Alhamdulillah! 🎉</div>';
+  } else {
+    debtList.innerHTML = debts.map(d => `
+      <div class="debt-item ${d.paid ? 'paid' : ''}">
+        <div class="debt-header">
+          <div class="debt-name">${escapeHtml(d.name)} ${d.paid ? '✅' : ''}</div>
+          <div class="debt-amount">${formatRupiah(d.amount)}</div>
+        </div>
+        <div class="debt-meta">Jatuh tempo: ${d.date}</div>
+        <div class="debt-actions">
+          <button class="btn ${d.paid ? 'btn-ghost' : 'btn-success'} btn-sm" onclick="markDebtPaid(${d.id})">
+            ${d.paid ? 'Tandai Belum Lunas' : '✅ Tandai Lunas'}
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="deleteDebt(${d.id})">Hapus</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  const instList = document.getElementById('installmentList');
+  if (installments.length === 0) {
+    instList.innerHTML = '<div class="empty-state">Belum ada cicilan. 🎉</div>';
+  } else {
+    instList.innerHTML = installments.map(i => {
+      const pct = Math.min(100, (i.paid / i.total * 100));
+      const done = pct >= 100;
+      return `
+        <div class="installment-item">
+          <div class="installment-header">
+            <div class="installment-name">${escapeHtml(i.name)} ${done ? '✅' : ''}</div>
+            <div class="installment-amount">${formatRupiah(i.paid)} / ${formatRupiah(i.total)}</div>
+          </div>
+          <div class="installment-meta">
+            Cicilan/bulan: ${formatRupiah(i.monthly)} • Sisa: ${formatRupiah(Math.max(0, i.total - i.paid))}
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill ${done ? 'done' : ''}" style="width:${pct}%"></div>
+          </div>
+          <div class="installment-actions">
+            <button class="btn btn-primary btn-sm" onclick="payInstallment(${i.id})" ${done ? 'disabled' : ''}>💰 Bayar Cicilan</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteInstallment(${i.id})">Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const savList = document.getElementById('savingList');
+  if (savings.length === 0) {
+    savList.innerHTML = '<div class="empty-state">Belum ada target tabungan. 🎯</div>';
+  } else {
+    savList.innerHTML = savings.map(s => {
+      const pct = Math.min(100, (s.current / s.target * 100));
+      const done = pct >= 100;
+      return `
+        <div class="debt-item" style="border-left-color:#a78bfa;">
+          <div class="debt-header">
+            <div class="debt-name">${escapeHtml(s.name)} ${done ? '🎉' : ''}</div>
+            <div class="debt-amount" style="color:#a78bfa;">${formatRupiah(s.current)} / ${formatRupiah(s.target)}</div>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="debt-actions">
+            <button class="btn btn-success btn-sm" onclick="addToSaving(${s.id})">➕ Tambah Tabungan</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSaving(${s.id})">Hapus</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const reportTable = document.getElementById('reportTable');
+  if (transactions.length === 0) {
+    reportTable.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Belum ada data</td></tr>';
+  } else {
+    const kategori = {};
+    transactions.forEach(t => {
+      if (t.type === 'expense') kategori[t.desc] = (kategori[t.desc] || 0) + t.amount;
+    });
+    const sorted = Object.entries(kategori).sort((a,b) => b[1] - a[1]);
+    if (sorted.length === 0) {
+      reportTable.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Belum ada pengeluaran</td></tr>';
+    } else {
+      reportTable.innerHTML = sorted.map(([desc, amount]) => {
+        const pct = expense > 0 ? (amount / expense * 100).toFixed(1) : 0;
+        return `<tr>
+          <td>${escapeHtml(desc)}</td>
+          <td>${formatRupiah(amount)}</td>
+          <td><span style="color:#f59e0b; font-weight:800;">${pct}%</span></td>
+        </tr>`;
+      }).join('');
+    }
+  }
+}
+
+/* ============================================================
+   MOTIVASI RENDER
+============================================================ */
+function renderMotivasi() {
+  const random = MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)];
+  document.getElementById('motivasiText').textContent = random;
+}
+function newMotivasi() { renderMotivasi(); }
+function copyMotivasi() {
+  const text = document.getElementById('motivasiText').textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Motivasi disalin! 📋'));
+}
+
+/* ============================================================
+   AI CHAT
+============================================================ */
+function setAIMode(mode) {
+  aiMode = mode;
+  document.querySelectorAll('.ai-mode').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  renderQuickReplies();
+}
+function renderQuickReplies() {
+  const container = document.getElementById('quickReplies');
+  const replies = QUICK_REPLIES[aiMode] || [];
+  container.innerHTML = replies.map(r =>
+    `<span class="ai-quick-reply" onclick="quickReply('${escapeHtml(r)}')">${escapeHtml(r)}</span>`
+  ).join('');
+}
+function quickReply(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+function addAIMessage(text, save = true) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai';
+  div.innerHTML = `<span class="ai-name">🤖 AI Satria</span>${formatMarkdown(text)}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (save) { chatHistory.push({ role:'ai', text }); saveChat(); }
+}
+function addUserMessage(text, save = true) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'ai-msg user';
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  if (save) { chatHistory.push({ role:'user', text }); saveChat(); }
+}
+function saveChat() {
+  if (currentUser) localStorage.setItem('keuanganku_chat_' + currentUser, JSON.stringify(chatHistory.slice(-50)));
+}
+function renderChat() {
+  const box = document.getElementById('chatBox');
+  if (!box) return;
+  box.innerHTML = '';
+  chatHistory.forEach(m => {
+    if (m.role === 'user') {
+      const div = document.createElement('div');
+      div.className = 'ai-msg user';
+      div.textContent = m.text;
+      box.appendChild(div);
+    } else {
+      const div = document.createElement('div');
+      div.className = 'ai-msg ai';
+      div.innerHTML = `<span class="ai-name">🤖 AI Satria</span>${formatMarkdown(m.text)}`;
+      box.appendChild(div);
+    }
+  });
+  box.scrollTop = box.scrollHeight;
+}
+function formatMarkdown(text) {
+  return text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+}
+function showTyping() {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai ai-typing';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addUserMessage(text);
+  input.value = '';
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    const reply = generateAIReply(text);
+    addAIMessage(reply);
+  }, 600 + Math.random() * 600);
+}
+
+/* ============================================================
+   AI ENGINE
+============================================================ */
+function generateAIReply(text) {
+  const lower = text.toLowerCase().trim();
+  if (/^(analisis|analisa|cek|lihat)\s*(keuangan|uang|finansial|dompet)/.test(lower)) return analisisKeuangan();
+  if (/^(motivasi|semangat|inspirasi|kata bijak|kata mutiara|quote)/.test(lower)) {
+    return "✨ " + MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)] + "\n\nMau motivasi lagi? Ketik 'motivasi' ya! 😊";
+  }
+  if (/^(bantu|help|bisa apa|fitur)/.test(lower)) {
+    return "Saya **AI Satria** — bisa bantu kamu:\n\n1. **Keuangan** — tanya cara menabung, investasi, bebas utang, dll.\n2. **Motivasi** — minta kata bijak & semangat.\n3. **Pertanyaan umum** — sains, teknologi, kesehatan, agama, dll.\n4. **Analisis keuangan** — ketik 'analisis keuangan'.\n\nCoba tanya apa saja! 😊";
+  }
+  if (aiMode === 'motivasi') {
+    return "✨ " + MOTIVASI_LIST[Math.floor(Math.random() * MOTIVASI_LIST.length)] + "\n\nSemoga termotivasi! 💪";
+  }
+  for (const item of AI_KB) {
+    if (item.keywords.some(k => lower.includes(k))) return item.answer;
+  }
+  const mathMatch = lower.match(/^(\d+)\s*([+\-*/x])\s*(\d+)$/);
+  if (mathMatch) {
+    const a = parseFloat(mathMatch[1]), op = mathMatch[2], b = parseFloat(mathMatch[3]);
+    let result;
+    if (op === '+') result = a + b;
+    else if (op === '-') result = a - b;
+    else if (op === '*' || op === 'x') result = a * b;
+    else if (op === '/') result = b !== 0 ? a / b : 'tidak bisa dibagi 0';
+    return `Hasil: **${a} ${op} ${b} = ${result}** 🧮`;
+  }
+  if (/^(halo|hai|hi|hello|pagi|siang|sore|malam)/.test(lower)) {
+    return "Halo! 👋 Saya **AI Satria**. Ada kabar apa hari ini? Ada yang bisa saya bantu?";
+  }
+  return "Maaf, saya belum paham pertanyaanmu. 😅\n\nCoba tanya dengan kata kunci yang lebih spesifik, atau pilih topik di bawah:\n• **Keuangan** — 'cara menabung'\n• **Motivasi** — 'beri motivasi'\n• **Umum** — 'apa itu AI?'\n\nAtau ketik 'bantu' untuk melihat semua kemampuan saya.";
+}
+
+function analisisKeuangan() {
+  if (transactions.length === 0) return "📊 **Analisis Keuangan**\n\nBelum ada transaksi. Tambahkan pemasukan & pengeluaran dulu, lalu tanya lagi ya! 😊";
+  let income = 0, expense = 0;
+  const kategori = {};
+  transactions.forEach(t => {
+    if (t.type === 'income') income += t.amount;
+    else { expense += t.amount; kategori[t.desc] = (kategori[t.desc] || 0) + t.amount; }
+  });
+  const saldo = income - expense;
+  const rasio = income > 0 ? (expense / income * 100).toFixed(1) : 0;
+  let analisis = `📊 **Analisis Keuanganmu**\n\n`;
+  analisis += `• Total Pemasukan: **${formatRupiah(income)}**\n`;
+  analisis += `• Total Pengeluaran: **${formatRupiah(expense)}**\n`;
+  analisis += `• Saldo Bersih: **${formatRupiah(saldo)}**\n`;
+  analisis += `• Rasio Pengeluaran: **${rasio}%** dari pemasukan\n\n`;
+  if (rasio > 100) analisis += `⚠️ **Peringatan!** Pengeluaranmu melebihi pemasukan. Segera kurangi pengeluaran tidak perlu dan cari tambahan pemasukan.\n\n`;
+  else if (rasio > 80) analisis += `⚠️ **Perhatian!** Pengeluaranmu cukup tinggi (${rasio}%). Sisihkan lebih banyak untuk tabungan.\n\n`;
+  else if (rasio > 50) analisis += `👍 **Cukup baik!** Pengeluaranmu ${rasio}%. Terus jaga dan tingkatkan tabungan.\n\n`;
+  else analisis += `🎉 **Luar biasa!** Pengeluaranmu hanya ${rasio}%. Kamu punya ruang besar untuk investasi.\n\n`;
+  const sorted = Object.entries(kategori).sort((a,b) => b[1] - a[1]);
+  if (sorted.length > 0) {
+    analisis += `**Pengeluaran Terbesar:**\n`;
+    sorted.slice(0, 3).forEach(([desc, amount], i) => {
+      analisis += `${i+1}. ${escapeHtml(desc)} — ${formatRupiah(amount)}\n`;
+    });
+    analisis += `\n`;
+  }
+  analisis += `**💡 Saran:**\n`;
+  if (saldo < 0) analisis += `• Kamu defisit. Prioritaskan kebutuhan pokok, hindari utang konsumtif.\n`;
+  else if (saldo < income * 0.1) analisis += `• Tabunganmu tipis. Coba sisihkan minimal 10% pemasukan.\n`;
+  else analisis += `• Bagus! Pertimbangkan investasi untuk mengembangkan saldo.\n`;
+  analisis += `• Siapkan dana darurat 3–6x pengeluaran bulanan.\n`;
+  analisis += `• Catat setiap pengeluaran agar lebih terkontrol.\n`;
+  return analisis;
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+renderApp();
+initFabDrag();
+
+/* AUTO LOGIN jika Ingat Saya dicentang */
+(function checkRemember() {
+  const logged = localStorage.getItem('keuanganku_logged_in');
+  const savedEmail = localStorage.getItem('keuanganku_remember_email');
+  if (logged === '1' && savedEmail && users[savedEmail]) {
+    currentUser = savedEmail;
+    transactions = JSON.parse(localStorage.getItem('keuanganku_tx_' + savedEmail) || '[]');
+    debts = JSON.parse(localStorage.getItem('keuanganku_debt_' + savedEmail) || '[]');
+    installments = JSON.parse(localStorage.getItem('keuanganku_inst_' + savedEmail) || '[]');
+    savings = JSON.parse(localStorage.getItem('keuanganku_sav_' + savedEmail) || '[]');
+    chatHistory = JSON.parse(localStorage.getItem('keuanganku_chat_' + savedEmail) || '[]');
+    renderApp();
+  } else if (savedEmail) {
+    document.getElementById('authEmail').value = savedEmail;
+    document.getElementById('rememberMe').checked = true;
+  }
+})();
+</script>
+</body>
+</html>
